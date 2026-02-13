@@ -8,6 +8,7 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet"/>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#fafafa;--surface:#fff;--border:#e8e8e8;--tp:#111;--ts:#555;--tt:#999;--accent:#1a56db;--al:#e8effc;--success:#16a34a;--sl:#dcfce7;--warning:#d97706;--wl:#fef3c7;--danger:#dc2626;--dl:#fee2e2;--r:10px;--rs:6px}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -39,6 +40,7 @@ const I={
   download:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
   upload:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
   clock:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+  clipboard:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
 };
 
 /* ── Shared UI ── */
@@ -88,7 +90,7 @@ const Modal=({open,onClose,title,children})=>{
 };
 
 /* ── Data ── */
-const defaultProfile={name:'',dept:'AI헬스케어융합학과',degree:'석사',admYear:'2025',admSem:'2',reqCredits:24,reqSemesters:4,reqGpa:3.0};
+const defaultProfile={name:'',studentId:'',dept:'AI헬스케어융합학과',degree:'석사',admYear:'2025',admSem:'2',reqCredits:24,reqSemesters:4,reqGpa:3.0};
 const defaultMilestones={qualExam:'none',proposal:'none',defense:'none',presentation:'none'};
 const msLabels={qualExam:'자격시험',proposal:'연구계획서',defense:'학위논문 본심사',presentation:'학술발표'};
 const msOptions=[{v:'none',l:'미진행'},{v:'inprog',l:'진행 중'},{v:'done',l:'완료'}];
@@ -108,10 +110,175 @@ const defaultData={
   milestones:defaultMilestones,
 };
 
-/* ══════════════════════════════════════════════
-   독립 컴포넌트: ChatBot
-   - 입력 상태(ci, msgs)를 내부에서만 관리
-   - App 리렌더와 완전 분리
+/* ── 성적표 파싱 ── */
+const parseTranscript=(text)=>{
+  const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const courses=[];
+  const gradeSet=new Set(['A+','A0','A','B+','B0','B','C+','C0','C','D+','D0','D','F','P','NP']);
+  const catSet=new Set(['공통필수','전공필수','전공선택','인턴십','연구지도','교양필수','교양선택','일반선택']);
+  let currentSem='';
+
+  for(const line of lines){
+    // 학기 감지: "2025-2", "2025학년도 2학기", "2025-1학기" 등
+    const semMatch=line.match(/(20\d{2})\s*[-학년도\s]*(\d)\s*학?기?/);
+    if(semMatch&&line.length<30){
+      currentSem=`${semMatch[1]}-${semMatch[2]}`;
+      continue;
+    }
+
+    // 탭/여러 공백으로 분리
+    const parts=line.split(/\t+/).length>2?line.split(/\t+/):line.split(/\s{2,}/);
+    if(parts.length<3)continue;
+
+    // 성적과 학점 찾기
+    let grade='',cr=0,name='',cat='전공선택',prof='';
+    const found={gradeIdx:-1,crIdx:-1,catIdx:-1};
+
+    parts.forEach((p,i)=>{
+      const pt=p.trim();
+      if(gradeSet.has(pt)&&found.gradeIdx===-1)found.gradeIdx=i;
+      if(/^[1-9]$/.test(pt)&&found.crIdx===-1)found.crIdx=i;
+      if(catSet.has(pt)&&found.catIdx===-1)found.catIdx=i;
+    });
+
+    if(found.gradeIdx===-1)continue; // 성적 없으면 스킵
+
+    grade=parts[found.gradeIdx].trim();
+    if(grade==='A')grade='A0';
+    if(grade==='B')grade='B0';
+    if(grade==='C')grade='C0';
+    if(grade==='D')grade='D0';
+
+    if(found.crIdx!==-1)cr=parseInt(parts[found.crIdx].trim());
+    if(found.catIdx!==-1)cat=parts[found.catIdx].trim();
+
+    // 과목명: 성적/학점/구분이 아닌 첫 번째 의미 있는 텍스트
+    const usedIdx=new Set([found.gradeIdx,found.crIdx,found.catIdx]);
+    for(let i=0;i<parts.length;i++){
+      if(!usedIdx.has(i)){
+        const pt=parts[i].trim();
+        // 과목코드(숫자+영문) 스킵, 짧은 숫자 스킵
+        if(pt.length>1&&!/^\d+$/.test(pt)&&!/^[A-Z]{2,}\d+$/.test(pt)){
+          if(!name)name=pt;
+          else if(!prof&&pt.length>=2&&pt.length<=4&&/^[가-힣]+$/.test(pt))prof=pt;
+        }
+      }
+    }
+
+    if(!name)continue;
+    if(!cr)cr=3; // 기본 3학점
+
+    courses.push({
+      id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+      sem:currentSem||'',
+      name,cr,cat,grade,prof,day:'',time:'',loc:''
+    });
+  }
+  return courses;
+};
+
+/* ── 엑셀 성적표 파싱 ── */
+const parseExcel=(arrayBuffer)=>{
+  const wb=XLSX.read(arrayBuffer,{type:'array'});
+  const courses=[];
+  const gradeSet=new Set(['A+','A0','A','B+','B0','B','C+','C0','C','D+','D0','D','F','P','NP']);
+  const catMap={'공통필수':'공통필수','전공필수':'전공필수','전공선택':'전공선택','인턴십':'인턴십','연구지도':'연구지도','교양필수':'교양필수','교양선택':'교양선택','일반선택':'일반선택','교직':'전공선택'};
+
+  for(const sheetName of wb.SheetNames){
+    const ws=wb.Sheets[sheetName];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    if(rows.length<2)continue;
+
+    // 헤더 행 찾기: '과목명' 또는 '교과목명' 등이 포함된 행
+    let headerIdx=-1;
+    let colMap={};
+    const nameKeys=['과목명','교과목명','교과목','과목','subject','coursename','course_name'];
+    const crKeys=['학점','credits','credit','이수학점'];
+    const gradeKeys=['성적','등급','grade','평점','학점등급'];
+    const catKeys=['이수구분','구분','영역','category','type','이수'];
+    const semKeys=['학기','학년도','semester','year','년도/학기','수강학기'];
+    const profKeys=['담당교수','교수','교수명','교원','professor','instructor'];
+    const codeKeys=['과목코드','학수번호','코드','교과목번호','code','course_code'];
+
+    const findCol=(row,keys)=>{
+      for(let c=0;c<row.length;c++){
+        const v=String(row[c]).replace(/\s/g,'').toLowerCase();
+        for(const k of keys){
+          if(v.includes(k.toLowerCase()))return c;
+        }
+      }
+      return -1;
+    };
+
+    for(let r=0;r<Math.min(rows.length,10);r++){
+      const row=rows[r].map(c=>String(c).trim());
+      const nameCol=findCol(row,nameKeys);
+      if(nameCol!==-1){
+        headerIdx=r;
+        colMap={
+          name:nameCol,
+          cr:findCol(row,crKeys),
+          grade:findCol(row,gradeKeys),
+          cat:findCol(row,catKeys),
+          sem:findCol(row,semKeys),
+          prof:findCol(row,profKeys),
+          code:findCol(row,codeKeys),
+        };
+        break;
+      }
+    }
+
+    // 헤더를 못 찾으면 첫 행을 인덱스 기반으로 추정
+    if(headerIdx===-1){
+      headerIdx=0;
+      // 2행 이상이고 과목명 같은 긴 텍스트가 있는 열 찾기
+      if(rows.length>=2){
+        const sampleRow=rows[1].map(c=>String(c).trim());
+        let longestIdx=0,longestLen=0;
+        sampleRow.forEach((v,i)=>{if(v.length>longestLen&&isNaN(v)){longestLen=v.length;longestIdx=i;}});
+        colMap={name:longestIdx,cr:-1,grade:-1,cat:-1,sem:-1,prof:-1,code:-1};
+      }
+    }
+
+    // 데이터 행 파싱
+    for(let r=headerIdx+1;r<rows.length;r++){
+      const row=rows[r].map(c=>String(c).trim());
+      if(row.every(c=>!c))continue; // 빈 행 스킵
+
+      const name=colMap.name!==-1?row[colMap.name]:'';
+      if(!name||name.length<2)continue;
+
+      let cr=colMap.cr!==-1?parseInt(row[colMap.cr]):0;
+      if(!cr||isNaN(cr))cr=3;
+
+      let grade=colMap.grade!==-1?row[colMap.grade]:'';
+      grade=grade.trim();
+      if(grade==='A')grade='A0';
+      if(grade==='B')grade='B0';
+      if(grade==='C')grade='C0';
+      if(grade==='D')grade='D0';
+      if(!gradeSet.has(grade))grade='';
+
+      let cat=colMap.cat!==-1?row[colMap.cat]:'전공선택';
+      cat=catMap[cat]||'전공선택';
+
+      let sem=colMap.sem!==-1?row[colMap.sem]:'';
+      // 학기 형식 정규화: "2025학년도 2학기" → "2025-2", "2025/2" → "2025-2"
+      if(sem){
+        const semMatch=sem.match(/(20\d{2})\s*[-/학년도\s]*(\d)/);
+        if(semMatch)sem=`${semMatch[1]}-${semMatch[2]}`;
+      }
+
+      let prof=colMap.prof!==-1?row[colMap.prof]:'';
+
+      courses.push({
+        id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+        sem,name,cr,cat,grade,prof,day:'',time:'',loc:''
+      });
+    }
+  }
+  return courses;
+};
    ══════════════════════════════════════════════ */
 function ChatBot({onClose,contextData}){
   const [msgs,setMsgs]=useState([{role:'ai',text:'안녕하세요. 졸업요건에 대해 궁금한 점을 물어보세요.'}]);
@@ -180,7 +347,6 @@ function ChatBot({onClose,contextData}){
 
 /* ══════════════════════════════════════════════
    독립 컴포넌트: CourseFormModal
-   - 폼 입력 상태를 내부에서만 관리
    ══════════════════════════════════════════════ */
 function CourseFormModal({open,onClose,onSave,initial,title}){
   const [f,setF]=useState(initial||{sem:'',name:'',cr:3,cat:'전공선택',grade:'',prof:'',day:'',time:'',loc:''});
@@ -222,15 +388,17 @@ function CourseFormModal({open,onClose,onSave,initial,title}){
 }
 
 /* ══════════════════════════════════════════════
-   독립 컴포넌트: ProfileFormModal
+   독립 컴포넌트: ProfileFormModal (학번 파싱 추가)
    ══════════════════════════════════════════════ */
 function ProfileFormModal({open,onClose,onSave,initial}){
   const [f,setF]=useState(initial);
-  useEffect(()=>{if(open)setF({...initial})},[open]);
+  useEffect(()=>{if(open){setF({...initial});}},[open]);
+
   if(!open)return null;
   return(
     <Modal open={true} onClose={onClose} title="학생 정보 수정">
       <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        <Input label="학번" placeholder="예: 20252001" value={f.studentId} onChange={e=>setF({...f,studentId:e.target.value})}/>
         <Input label="이름" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
         <Select label="학과" value={f.dept} onChange={e=>setF({...f,dept:e.target.value})}>
           {['AI헬스케어융합학과','의학과','간호학과','생명과학과','바이오융합과학과','약학과','고령친화산업학과'].map(d=><option key={d}>{d}</option>)}
@@ -242,7 +410,7 @@ function ProfileFormModal({open,onClose,onSave,initial}){
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
             <Input label="입학년도" value={f.admYear} onChange={e=>setF({...f,admYear:e.target.value})}/>
             <Select label="학기" value={f.admSem} onChange={e=>setF({...f,admSem:e.target.value})}>
-              <option value="1">전기</option><option value="2">후기</option>
+              <option value="1">전기 (3월)</option><option value="2">후기 (9월)</option>
             </Select>
           </div>
         </div>
@@ -256,6 +424,198 @@ function ProfileFormModal({open,onClose,onSave,initial}){
           <Btn variant="accent" onClick={()=>onSave(f)}>저장</Btn>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   독립 컴포넌트: TranscriptModal (텍스트 붙여넣기 + 엑셀 업로드)
+   ══════════════════════════════════════════════ */
+function TranscriptModal({open,onClose,onImport}){
+  const [text,setText]=useState('');
+  const [preview,setPreview]=useState([]);
+  const [step,setStep]=useState('input'); // input | preview
+  const [mode,setMode]=useState('excel'); // excel | text
+  const [loading,setLoading]=useState(false);
+  const [fileName,setFileName]=useState('');
+  const excelRef=useRef(null);
+
+  useEffect(()=>{if(open){setText('');setPreview([]);setStep('input');setMode('excel');setLoading(false);setFileName('');}},[open]);
+
+  const handleParse=()=>{
+    const parsed=parseTranscript(text);
+    if(parsed.length===0){
+      alert('인식된 과목이 없습니다. 형식을 확인해주세요.');
+      return;
+    }
+    setPreview(parsed);
+    setStep('preview');
+  };
+
+  const handleExcel=(e)=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    setFileName(file.name);
+    setLoading(true);
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const parsed=parseExcel(ev.target.result);
+        if(parsed.length===0){
+          alert('인식된 과목이 없습니다. 엑셀 형식을 확인해주세요.\n\n과목명, 학점, 성적 등의 열이 포함되어야 합니다.');
+          setLoading(false);
+          return;
+        }
+        setPreview(parsed);
+        setStep('preview');
+      }catch(err){
+        alert('엑셀 파일을 읽을 수 없습니다.\n'+err.message);
+      }
+      setLoading(false);
+    };
+    reader.readAsArrayBuffer(file);
+    e.target.value='';
+  };
+
+  const handleImport=()=>{
+    onImport(preview);
+    onClose();
+  };
+
+  const removeFromPreview=(idx)=>{
+    setPreview(p=>p.filter((_,i)=>i!==idx));
+  };
+
+  const updatePreviewField=(idx,field,value)=>{
+    setPreview(p=>p.map((c,i)=>i===idx?{...c,[field]:field==='cr'?parseInt(value)||0:value}:c));
+  };
+
+  if(!open)return null;
+  return(
+    <Modal open={true} onClose={onClose} title="성적표 가져오기">
+      {step==='input'?(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          {/* 모드 탭 */}
+          <div style={{display:'flex',gap:0,borderRadius:'var(--rs)',overflow:'hidden',border:'1px solid var(--border)'}}>
+            {[{id:'excel',l:'📄 엑셀 파일 업로드'},{id:'text',l:'📋 텍스트 붙여넣기'}].map(m=>(
+              <button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,padding:'9px 0',fontSize:12,fontWeight:mode===m.id?600:400,background:mode===m.id?'var(--al)':'var(--surface)',color:mode===m.id?'var(--accent)':'var(--ts)',border:'none',cursor:'pointer',transition:'all .15s'}}>{m.l}</button>
+            ))}
+          </div>
+
+          {mode==='excel'?(
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <p style={{fontSize:12,color:'var(--ts)',lineHeight:1.6}}>
+                학교 포털에서 다운로드한 성적표 엑셀 파일(.xlsx, .xls, .csv)을 업로드하세요.<br/>
+                과목명, 학점, 성적 열을 자동으로 인식합니다.
+              </p>
+              <div
+                onClick={()=>excelRef.current?.click()}
+                style={{border:'2px dashed var(--border)',borderRadius:'var(--r)',padding:'32px 20px',textAlign:'center',cursor:'pointer',background:'var(--bg)',transition:'border-color .15s'}}
+                onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor='var(--accent)';}}
+                onDragLeave={e=>{e.currentTarget.style.borderColor='var(--border)';}}
+                onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor='var(--border)';const f=e.dataTransfer.files[0];if(f)handleExcel({target:{files:[f],value:''}});}}
+              >
+                {loading?(
+                  <div>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--accent)'}}>분석 중...</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>엑셀 파일을 읽고 있습니다</p>
+                  </div>
+                ):fileName?(
+                  <div>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--success)'}}>✓ {fileName}</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>다른 파일을 선택하려면 클릭하세요</p>
+                  </div>
+                ):(
+                  <div>
+                    <p style={{fontSize:24,marginBottom:8}}>📊</p>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--tp)'}}>엑셀 파일을 여기에 놓거나 클릭</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>.xlsx, .xls, .csv 지원</p>
+                  </div>
+                )}
+                <input ref={excelRef} type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={handleExcel} style={{display:'none'}}/>
+              </div>
+              <div style={{background:'#f8f8f8',borderRadius:8,padding:12,border:'1px solid var(--border)'}}>
+                <p style={{fontSize:11,fontWeight:600,color:'var(--tt)',marginBottom:6}}>💡 엑셀 파일 다운로드 방법</p>
+                <p style={{fontSize:11,color:'var(--ts)',lineHeight:1.7}}>
+                  1. 학교 포털 → 성적조회/이수현황<br/>
+                  2. 엑셀 다운로드 버튼 클릭<br/>
+                  3. 다운로드된 파일을 여기에 업로드
+                </p>
+              </div>
+            </div>
+          ):(
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <p style={{fontSize:12,color:'var(--ts)',lineHeight:1.6}}>
+                학교 포털에서 성적표를 복사하여 아래에 붙여넣으세요.<br/>
+                탭 또는 공백으로 구분된 텍스트를 자동으로 인식합니다.
+              </p>
+              <div style={{background:'#f8f8f8',borderRadius:8,padding:12,border:'1px solid var(--border)'}}>
+                <p style={{fontSize:11,fontWeight:600,color:'var(--tt)',marginBottom:6}}>지원 형식 예시</p>
+                <pre style={{fontSize:10,color:'var(--ts)',lineHeight:1.6,whiteSpace:'pre-wrap',margin:0}}>
+{`2025-2학기
+융합연구방법론(AI)  3  공통필수  A+
+AI응용사례연구Ⅰ  2  전공선택  A0  정경인
+의료인공지능  3  공통필수  A0  조백환`}
+                </pre>
+              </div>
+              <textarea
+                value={text}
+                onChange={e=>setText(e.target.value)}
+                placeholder="성적표를 여기에 붙여넣으세요..."
+                style={{width:'100%',minHeight:150,padding:12,border:'1px solid var(--border)',borderRadius:'var(--rs)',fontSize:12,outline:'none',background:'var(--bg)',resize:'vertical',lineHeight:1.6,fontFamily:'monospace'}}
+              />
+              <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+                <Btn onClick={onClose}>취소</Btn>
+                <Btn variant="accent" onClick={handleParse} disabled={!text.trim()}>{I.clipboard} 분석하기</Btn>
+              </div>
+            </div>
+          )}
+        </div>
+      ):(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <p style={{fontSize:13,fontWeight:600}}>{preview.length}개 과목 인식됨</p>
+            <Btn variant="ghost" onClick={()=>{setStep('input');setFileName('');setPreview([]);}}>← 다시 입력</Btn>
+          </div>
+          <p style={{fontSize:11,color:'var(--tt)'}}>과목 정보를 확인하고 필요시 수정하세요. 잘못된 항목은 삭제할 수 있습니다.</p>
+          <div style={{maxHeight:300,overflowY:'auto',display:'flex',flexDirection:'column',gap:6}}>
+            {preview.map((c,i)=>(
+              <div key={i} style={{padding:'10px 12px',background:'var(--bg)',borderRadius:'var(--rs)',border:'1px solid var(--border)'}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:2,flexWrap:'wrap'}}>
+                      <Tag color={c.cat.includes('필수')?'accent':'default'}>{c.cat}</Tag>
+                      <span style={{fontSize:11,color:'var(--tt)'}}>{c.cr}학점</span>
+                      {c.sem&&<span style={{fontSize:11,color:'var(--tt)'}}>{c.sem}</span>}
+                    </div>
+                    <p style={{fontSize:13,fontWeight:500}}>{c.name}</p>
+                    {c.prof&&<p style={{fontSize:11,color:'var(--tt)',marginTop:1}}>{c.prof}</p>}
+                  </div>
+                  <span style={{fontSize:15,fontWeight:700,color:c.grade?.startsWith('A')?'var(--success)':c.grade==='P'?'var(--accent)':'var(--tp)',flexShrink:0}}>{c.grade||'-'}</span>
+                  <button onClick={()=>removeFromPreview(i)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--danger)',padding:4,flexShrink:0}}>{I.trash}</button>
+                </div>
+                {/* 인라인 수정 */}
+                <div style={{display:'grid',gridTemplateColumns:'1fr 60px 80px 70px',gap:6}}>
+                  <input value={c.sem} onChange={e=>updatePreviewField(i,'sem',e.target.value)} placeholder="학기" style={{padding:'4px 8px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}/>
+                  <input type="number" value={c.cr} onChange={e=>updatePreviewField(i,'cr',e.target.value)} style={{padding:'4px 8px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)',width:'100%'}}/>
+                  <select value={c.cat} onChange={e=>updatePreviewField(i,'cat',e.target.value)} style={{padding:'4px 6px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}>
+                    {['공통필수','전공필수','전공선택','인턴십','연구지도'].map(o=><option key={o}>{o}</option>)}
+                  </select>
+                  <select value={c.grade} onChange={e=>updatePreviewField(i,'grade',e.target.value)} style={{padding:'4px 6px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}>
+                    <option value="">미입력</option>
+                    {['A+','A0','B+','B0','C+','C0','D+','D0','F','P','NP'].map(g=><option key={g}>{g}</option>)}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+          {preview.length===0&&<p style={{textAlign:'center',color:'var(--tt)',fontSize:13,padding:20}}>모든 과목이 제거되었습니다.</p>}
+          <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+            <Btn onClick={onClose}>취소</Btn>
+            <Btn variant="accent" onClick={handleImport} disabled={preview.length===0}>{I.plus} {preview.length}개 과목 추가</Btn>
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }
@@ -303,7 +663,7 @@ function TimetableView({courses,semesters}){
 }
 
 /* ══════════════════════════════════════════════
-   Main App — 입력 상태 없음, 리렌더 최소화
+   Main App
    ══════════════════════════════════════════════ */
 function App(){
   const [data,setData]=useState(()=>loadData()||defaultData);
@@ -340,6 +700,17 @@ function App(){
   const importJSON=(e)=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=(ev)=>{try{const d=JSON.parse(ev.target.result);if(d.version){setData(d);setModal(null);}}catch{alert('잘못된 파일입니다.')}};r.readAsText(f);};
   const resetData=()=>{if(confirm('모든 데이터를 초기화합니다.')){setData(defaultData);setModal(null);}};
 
+  /* 성적표 가져오기 핸들러 (중복 과목 방지) */
+  const handleTranscriptImport=(newCourses)=>{
+    update(d=>{
+      const existing=new Set(d.courses.map(c=>`${c.sem}|${c.name}`));
+      const unique=newCourses.filter(c=>!existing.has(`${c.sem}|${c.name}`));
+      const dupeCount=newCourses.length-unique.length;
+      d.courses=[...d.courses,...unique];
+      if(dupeCount>0)setTimeout(()=>alert(`${unique.length}개 과목 추가됨 (중복 ${dupeCount}개 제외)`),100);
+    });
+  };
+
   /* ─ Overview ─ */
   const Overview=()=>(
     <div style={{display:'flex',flexDirection:'column',gap:14}}>
@@ -347,7 +718,7 @@ function App(){
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
           <div>
             <p style={{fontSize:13,color:'var(--tt)',marginBottom:2}}>{pf.dept} {pf.degree}과정</p>
-            <p style={{fontSize:13,color:'var(--tt)'}}>{pf.admYear}학년도 {pf.admSem==='1'?'전기':'후기'} 입학{pf.name?` · ${pf.name}`:''}</p>
+            <p style={{fontSize:13,color:'var(--tt)'}}>{pf.admYear}학년도 {pf.admSem==='1'?'전기':'후기'} 입학{pf.name?` · ${pf.name}`:''}{pf.studentId?` · ${pf.studentId}`:''}</p>
           </div>
           <div style={{textAlign:'right'}}>
             <p style={{fontSize:28,fontWeight:700,letterSpacing:'-0.03em'}}>{overall}<span style={{fontSize:14,fontWeight:500,color:'var(--tt)'}}>%</span></p>
@@ -411,6 +782,7 @@ function App(){
           <p style={{fontSize:15,fontWeight:600}}>이수현황</p>
           <div style={{display:'flex',gap:6}}>
             <Btn onClick={()=>setModal('timetable')}>{I.clock}<span style={{fontSize:12}}>시간표</span></Btn>
+            <Btn onClick={()=>setModal('transcript')}>{I.clipboard}<span style={{fontSize:12}}>성적표 가져오기</span></Btn>
             <Btn variant="accent" onClick={()=>{setEditCourse(null);setModal('courseForm')}}>{I.plus}<span style={{fontSize:12}}>과목 추가</span></Btn>
           </div>
         </div>
@@ -461,7 +833,7 @@ function App(){
       <p className="fu fu1" style={{fontSize:15,fontWeight:600}}>설정</p>
       <Card className="fu fu2">
         <div style={{padding:'14px 20px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer'}} onClick={()=>setModal('profile')}>
-          <div><p style={{fontSize:14,fontWeight:500}}>학생 정보</p><p style={{fontSize:12,color:'var(--tt)',marginTop:2}}>{pf.dept} · {pf.degree} · {pf.admYear}-{pf.admSem}</p></div>
+          <div><p style={{fontSize:14,fontWeight:500}}>학생 정보</p><p style={{fontSize:12,color:'var(--tt)',marginTop:2}}>{pf.studentId?`${pf.studentId} · `:''}{pf.dept} · {pf.degree} · {pf.admYear}-{pf.admSem}</p></div>
           <span style={{color:'var(--tt)'}}>{I.edit}</span>
         </div>
         <Div/>
@@ -507,7 +879,7 @@ function App(){
         {tab==='settings'&&<SettingsTab/>}
       </main>
 
-      {/* Chat FAB + ChatBot (독립 컴포넌트) */}
+      {/* Chat FAB + ChatBot */}
       {!chatOpen&&<button onClick={()=>setChatOpen(true)} style={{position:'fixed',bottom:76,right:20,width:46,height:46,borderRadius:13,background:'var(--tp)',border:'none',color:'#fff',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 16px rgba(0,0,0,0.15)',zIndex:50}}>{I.chat}</button>}
       {chatOpen&&<ChatBot onClose={()=>setChatOpen(false)} contextData={{totalCr,reqCredits:pf.reqCredits,semCount,reqSemesters:pf.reqSemesters,gpa}}/>}
 
@@ -523,7 +895,7 @@ function App(){
         </div>
       </nav>
 
-      {/* Modals — 모두 독립 컴포넌트 */}
+      {/* Modals */}
       <CourseFormModal
         open={modal==='courseForm'}
         onClose={()=>{setModal(null);setEditCourse(null)}}
@@ -542,6 +914,11 @@ function App(){
         onClose={()=>setModal(null)}
         onSave={(f)=>{update(d=>{d.profile={...f}});setModal(null)}}
         initial={pf}
+      />
+      <TranscriptModal
+        open={modal==='transcript'}
+        onClose={()=>setModal(null)}
+        onImport={handleTranscriptImport}
       />
       <Modal open={modal==='milestones'} onClose={()=>setModal(null)} title="졸업요건 진행상태">
         <div style={{display:'flex',flexDirection:'column',gap:14}}>
