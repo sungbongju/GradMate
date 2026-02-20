@@ -1,0 +1,84 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css");
+@import "tailwindcss";
+
+:root {
+  --bg: #fafafa;
+  --surface: #fff;
+  --border: #e8e8e8;
+  --tp: #111;
+  --ts: #555;
+  --tt: #999;
+  --accent: #1a56db;
+  --al: #e8effc;
+  --success: #16a34a;
+  --sl: #dcfce7;
+  --warning: #d97706;
+  --wl: #fef3c7;
+  --danger: #dc2626;
+  --dl: #fee2e2;
+  --r: 10px;
+  --rs: 6px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-tp: var(--tp);
+  --color-ts: var(--ts);
+  --color-tt: var(--tt);
+  --color-accent: var(--accent);
+  --color-al: var(--al);
+  --color-success: var(--success);
+  --color-sl: var(--sl);
+  --color-warning: var(--warning);
+  --color-wl: var(--wl);
+  --color-danger: var(--danger);
+  --color-dl: var(--dl);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--tp);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 4px;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fu {
+  animation: fadeUp 0.3s ease-out both;
+}
+.fu1 { animation-delay: 0.03s; }
+.fu2 { animation-delay: 0.06s; }
+.fu3 { animation-delay: 0.09s; }
+.fu4 { animation-delay: 0.12s; }
+.fu5 { animation-delay: 0.15s; }
+
+input, select, textarea, button {
+  font-family: inherit;
+}
