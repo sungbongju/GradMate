@@ -43,7 +43,7 @@ export function CourseFormModal({ open, onClose, onSave, initial, title }: Cours
 
   return (
     <Modal open={true} onClose={onClose} title={title}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <Input
           label="학기"
           placeholder="2025-2"
@@ -56,7 +56,7 @@ export function CourseFormModal({ open, onClose, onSave, initial, title }: Cours
           value={f.name}
           onChange={(e) => setF({ ...f, name: e.target.value })}
         />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Input
             label="학점"
             type="number"
@@ -75,7 +75,7 @@ export function CourseFormModal({ open, onClose, onSave, initial, title }: Cours
             ))}
           </Select>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Select
             label="성적"
             value={f.grade}
@@ -94,7 +94,7 @@ export function CourseFormModal({ open, onClose, onSave, initial, title }: Cours
             onChange={(e) => setF({ ...f, prof: e.target.value })}
           />
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
           <Select
             label="요일"
             value={f.day}

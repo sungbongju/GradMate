@@ -21,7 +21,7 @@ export function Tag({ children, color = "default" }: TagProps) {
   const classes = colorMap[color] ?? colorMap.default;
   return (
     <span
-      className={`inline-flex px-2 py-0.5 rounded text-[11px] font-medium leading-[18px] whitespace-nowrap ${classes}`}
+      className={`inline-flex px-2.5 py-1 rounded-[var(--rs)] text-[12px] font-medium leading-[20px] whitespace-nowrap ${classes}`}
     >
       {children}
     </span>

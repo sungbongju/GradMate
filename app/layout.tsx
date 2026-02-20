@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { BottomNav } from "@/components/layout/BottomNav";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { TopBar } from "@/components/layout/TopBar";
 import { ChatFAB } from "@/components/layout/ChatFAB";
 
 export const metadata: Metadata = {
@@ -17,11 +17,15 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="antialiased">
-        <Header />
-        <main className="max-w-[480px] mx-auto px-5 pt-3.5 pb-[100px]">
-          {children}
-        </main>
-        <BottomNav />
+        <div className="flex min-h-screen">
+          <Sidebar />
+          <div className="flex-1 flex flex-col min-w-0 ml-[var(--sidebar-w)]">
+            <TopBar />
+            <main className="flex-1 px-8 py-6 max-w-[var(--content-max)] w-full mx-auto">
+              {children}
+            </main>
+          </div>
+        </div>
         <ChatFAB />
       </body>
     </html>

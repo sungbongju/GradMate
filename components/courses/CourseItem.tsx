@@ -38,13 +38,13 @@ export function CourseItem({ course, onEdit, onDelete }: CourseItemProps) {
 
   return (
     <div
-      style={{ padding: "12px 20px", display: "flex", alignItems: "flex-start", gap: 12 }}
+      style={{ padding: "14px 24px", display: "flex", alignItems: "flex-start", gap: 12 }}
     >
       {/* Left color bar */}
       <div
         style={{
           width: 3,
-          height: 36,
+          height: 40,
           borderRadius: 2,
           background: getLeftBarColor(c.cat),
           flexShrink: 0,
@@ -64,11 +64,11 @@ export function CourseItem({ course, onEdit, onDelete }: CourseItemProps) {
           }}
         >
           <Tag color={getCatTagColor(c.cat)}>{c.cat}</Tag>
-          <span style={{ fontSize: 11, color: "var(--tt)" }}>{c.cr}학점</span>
+          <span style={{ fontSize: 13, color: "var(--tt)" }}>{c.cr}학점</span>
         </div>
-        <p style={{ fontSize: 13, fontWeight: 500 }}>{c.name}</p>
+        <p style={{ fontSize: 15, fontWeight: 500 }}>{c.name}</p>
         {details && (
-          <p style={{ fontSize: 11, color: "var(--tt)", marginTop: 2 }}>{details}</p>
+          <p style={{ fontSize: 13, color: "var(--tt)", marginTop: 2 }}>{details}</p>
         )}
       </div>
 
@@ -76,7 +76,7 @@ export function CourseItem({ course, onEdit, onDelete }: CourseItemProps) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         <span
           style={{
-            fontSize: 15,
+            fontSize: 17,
             fontWeight: 700,
             color: c.grade ? getGradeColor(c.grade) : "var(--tt)",
           }}
@@ -84,7 +84,7 @@ export function CourseItem({ course, onEdit, onDelete }: CourseItemProps) {
           {c.grade || "-"}
         </span>
         <Btn variant="ghost" onClick={() => onEdit(c)}>
-          <Edit3 size={14} />
+          <Edit3 size={15} />
         </Btn>
         <Btn
           variant="ghost"
@@ -93,7 +93,7 @@ export function CourseItem({ course, onEdit, onDelete }: CourseItemProps) {
           }}
           style={{ color: "var(--danger)" }}
         >
-          <Trash2 size={14} />
+          <Trash2 size={15} />
         </Btn>
       </div>
     </div>

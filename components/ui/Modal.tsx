@@ -15,31 +15,32 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center"
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       onClick={onClose}
     >
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/30" />
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
 
       {/* Content */}
       <div
-        className="relative w-full max-w-[480px] max-h-[85vh] bg-surface rounded-t-[16px] overflow-auto"
+        className="relative w-full max-w-[560px] max-h-[85vh] bg-surface rounded-[var(--r)] overflow-auto"
+        style={{ boxShadow: "var(--shadow-lg)" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky header */}
-        <div className="px-5 py-4 flex justify-between items-center border-b border-border sticky top-0 bg-surface z-[1]">
-          <p className="text-[15px] font-semibold">{title}</p>
+        <div className="px-6 py-5 flex justify-between items-center border-b border-border sticky top-0 bg-surface z-[1]">
+          <p className="text-[16px] font-semibold">{title}</p>
           <button
             onClick={onClose}
             aria-label="닫기"
-            className="bg-transparent border-none cursor-pointer text-tt p-1"
+            className="bg-transparent border-none cursor-pointer text-tt hover:text-tp p-1.5 rounded-[var(--rs)] hover:bg-surface-hover transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-5 pt-4 pb-6">{children}</div>
+        <div className="px-6 pt-5 pb-7">{children}</div>
       </div>
     </div>
   );

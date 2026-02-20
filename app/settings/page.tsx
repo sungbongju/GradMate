@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Edit3, Download, Upload, Trash2 } from "lucide-react";
+import { Edit3, Download, Upload, Trash2, User, Flag, Database } from "lucide-react";
 import { useGradStore } from "@/store/useGradStore";
 import { Card } from "@/components/ui/Card";
 import { Btn } from "@/components/ui/Btn";
@@ -72,81 +72,87 @@ export default function SettingsPage() {
   ];
 
   return (
-    <>
-      <h2 className="text-[16px] font-semibold mb-4 fu">설정</h2>
-
-      {/* Profile Card */}
-      <Card
-        className="p-4 mb-3 fu fu1 cursor-pointer relative"
-        onClick={() => setProfileOpen(true)}
-      >
-        <div className="flex items-start justify-between">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[14px] font-semibold text-tp">
-              {profile.name || "이름 미설정"}
-              {profile.studentId && (
-                <span className="text-tt font-normal text-[12px] ml-1">
-                  ({profile.studentId})
-                </span>
-              )}
-            </span>
-            <span className="text-[12px] text-ts">{profile.dept}</span>
-            <span className="text-[12px] text-ts">{profile.degree}</span>
-            <span className="text-[12px] text-tt">
-              {profile.admYear}년 {profile.admSem === "1" ? "전기" : "후기"} 입학
-            </span>
-          </div>
-          <button
-            className="p-1.5 text-tt bg-transparent border-none cursor-pointer"
-            aria-label="프로필 편집"
-          >
-            <Edit3 size={16} />
-          </button>
-        </div>
-      </Card>
-
-      {/* Milestones Card */}
-      <Card
-        className="p-4 mb-3 fu fu2 cursor-pointer relative"
-        onClick={() => setMsOpen(true)}
-      >
-        <div className="flex items-start justify-between mb-2">
-          <span className="text-[13px] font-semibold text-tp">마일스톤</span>
-          <button
-            className="p-1.5 text-tt bg-transparent border-none cursor-pointer"
-            aria-label="마일스톤 편집"
-          >
-            <Edit3 size={16} />
-          </button>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          {milestoneKeys.map((key) => (
-            <div key={key} className="flex items-center justify-between">
-              <span className="text-[12px] text-ts">{msLabels[key]}</span>
-              <Tag color={msStatusColor(milestones[key])}>
-                {msStatusLabel(milestones[key])}
-              </Tag>
+    <div className="flex flex-col gap-6">
+      {/* Profile + Milestones */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Profile Card */}
+        <Card className="overflow-hidden fu fu1">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <User size={16} strokeWidth={1.8} className="text-accent" />
+              <span className="text-[15px] font-semibold text-tp">프로필</span>
             </div>
-          ))}
-        </div>
-      </Card>
+            <button
+              onClick={() => setProfileOpen(true)}
+              className="p-1.5 text-tt bg-transparent border-none cursor-pointer hover:text-tp hover:bg-surface-hover rounded-[var(--rs)] transition-colors"
+              aria-label="프로필 편집"
+            >
+              <Edit3 size={15} />
+            </button>
+          </div>
+          <div className="px-5 py-4 flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[16px] font-semibold text-tp">
+                {profile.name || "이름 미설정"}
+              </span>
+              {profile.studentId && (
+                <span className="text-[13px] text-tt">({profile.studentId})</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-[14px] text-ts">{profile.dept} · {profile.degree}</span>
+              <span className="text-[13px] text-tt">
+                {profile.admYear}년 {profile.admSem === "1" ? "전기" : "후기"} 입학
+              </span>
+            </div>
+          </div>
+        </Card>
 
-      {/* Data Management Card */}
-      <Card className="p-4 mb-3 fu fu3">
-        <span className="text-[13px] font-semibold text-tp block mb-3">
-          데이터 관리
-        </span>
-        <div className="flex flex-col gap-2">
+        {/* Milestones Card */}
+        <Card className="overflow-hidden fu fu2">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Flag size={16} strokeWidth={1.8} className="text-accent" />
+              <span className="text-[15px] font-semibold text-tp">마일스톤</span>
+            </div>
+            <button
+              onClick={() => setMsOpen(true)}
+              className="p-1.5 text-tt bg-transparent border-none cursor-pointer hover:text-tp hover:bg-surface-hover rounded-[var(--rs)] transition-colors"
+              aria-label="마일스톤 편집"
+            >
+              <Edit3 size={15} />
+            </button>
+          </div>
+          <div className="px-5 py-4 flex flex-col gap-3">
+            {milestoneKeys.map((key) => (
+              <div key={key} className="flex items-center justify-between">
+                <span className="text-[14px] text-ts">{msLabels[key]}</span>
+                <Tag color={msStatusColor(milestones[key])}>
+                  {msStatusLabel(milestones[key])}
+                </Tag>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Data Management */}
+      <Card className="overflow-hidden fu fu3">
+        <div className="px-5 py-4 border-b border-border flex items-center gap-2">
+          <Database size={16} strokeWidth={1.8} className="text-accent" />
+          <span className="text-[15px] font-semibold text-tp">데이터 관리</span>
+        </div>
+        <div className="px-5 py-4 flex flex-wrap gap-3">
           <Btn onClick={handleDownload}>
-            <Download size={14} />
+            <Download size={15} />
             JSON 다운로드
           </Btn>
           <Btn onClick={handleUpload}>
-            <Upload size={14} />
+            <Upload size={15} />
             JSON 업로드
           </Btn>
           <Btn variant="danger" onClick={handleReset}>
-            <Trash2 size={14} />
+            <Trash2 size={15} />
             데이터 초기화
           </Btn>
         </div>
@@ -159,8 +165,8 @@ export default function SettingsPage() {
         />
       </Card>
 
-      {/* Footer note */}
-      <p className="text-[11px] text-tt text-center mt-4 fu fu4">
+      {/* Footer */}
+      <p className="text-[13px] text-tt text-center fu fu4">
         데이터는 이 브라우저에 저장됩니다. JSON으로 백업해두세요.
       </p>
 
@@ -177,6 +183,6 @@ export default function SettingsPage() {
         milestones={milestones}
         onUpdate={updateMilestone}
       />
-    </>
+    </div>
   );
 }

@@ -122,7 +122,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                 style={{
                   flex: 1,
                   padding: "9px 0",
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: mode === m.id ? 600 : 400,
                   background: mode === m.id ? "var(--al)" : "var(--surface)",
                   color: mode === m.id ? "var(--accent)" : "var(--ts)",
@@ -138,7 +138,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
 
           {mode === "excel" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <p style={{ fontSize: 12, color: "var(--ts)", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 14, color: "var(--ts)", lineHeight: 1.6 }}>
                 학교 포털에서 다운로드한 성적표 엑셀 파일(.xlsx, .xls, .csv)을 업로드하세요.
                 <br />
                 과목명, 학점, 성적 열을 자동으로 인식합니다.
@@ -148,7 +148,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                 style={{
                   border: "2px dashed var(--border)",
                   borderRadius: "var(--r)",
-                  padding: "32px 20px",
+                  padding: "40px 24px",
                   textAlign: "center",
                   cursor: "pointer",
                   background: "var(--bg)",
@@ -177,7 +177,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                     <p style={{ fontSize: 14, fontWeight: 500, color: "var(--accent)" }}>
                       분석 중...
                     </p>
-                    <p style={{ fontSize: 12, color: "var(--tt)", marginTop: 4 }}>
+                    <p style={{ fontSize: 14, color: "var(--tt)", marginTop: 4 }}>
                       엑셀 파일을 읽고 있습니다
                     </p>
                   </div>
@@ -186,7 +186,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                     <p style={{ fontSize: 14, fontWeight: 500, color: "var(--success)" }}>
                       {fileName}
                     </p>
-                    <p style={{ fontSize: 12, color: "var(--tt)", marginTop: 4 }}>
+                    <p style={{ fontSize: 14, color: "var(--tt)", marginTop: 4 }}>
                       다른 파일을 선택하려면 클릭하세요
                     </p>
                   </div>
@@ -196,7 +196,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                     <p style={{ fontSize: 14, fontWeight: 500, color: "var(--tp)" }}>
                       엑셀 파일을 여기에 놓거나 클릭
                     </p>
-                    <p style={{ fontSize: 12, color: "var(--tt)", marginTop: 4 }}>
+                    <p style={{ fontSize: 14, color: "var(--tt)", marginTop: 4 }}>
                       .xlsx, .xls, .csv, .tsv 지원
                     </p>
                   </div>
@@ -219,7 +219,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
               >
                 <p
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: 600,
                     color: "var(--tt)",
                     marginBottom: 6,
@@ -227,7 +227,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                 >
                   엑셀 파일 다운로드 방법
                 </p>
-                <p style={{ fontSize: 11, color: "var(--ts)", lineHeight: 1.7 }}>
+                <p style={{ fontSize: 13, color: "var(--ts)", lineHeight: 1.7 }}>
                   1. 학교 포털 &rarr; 성적조회/이수현황
                   <br />
                   2. 엑셀 다운로드 버튼 클릭
@@ -238,7 +238,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <p style={{ fontSize: 12, color: "var(--ts)", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 14, color: "var(--ts)", lineHeight: 1.6 }}>
                 학교 포털에서 성적표를 복사하여 아래에 붙여넣으세요.
                 <br />
                 탭 또는 공백으로 구분된 텍스트를 자동으로 인식합니다.
@@ -253,7 +253,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
               >
                 <p
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: 600,
                     color: "var(--tt)",
                     marginBottom: 6,
@@ -263,7 +263,7 @@ export function TranscriptModal({ open, onClose, onImport }: TranscriptModalProp
                 </p>
                 <pre
                   style={{
-                    fontSize: 10,
+                    fontSize: 12,
                     color: "var(--ts)",
                     lineHeight: 1.6,
                     whiteSpace: "pre-wrap",
@@ -282,11 +282,11 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                 placeholder="성적표를 여기에 붙여넣으세요..."
                 style={{
                   width: "100%",
-                  minHeight: 150,
+                  minHeight: 200,
                   padding: 12,
                   border: "1px solid var(--border)",
                   borderRadius: "var(--rs)",
-                  fontSize: 12,
+                  fontSize: 14,
                   outline: "none",
                   background: "var(--bg)",
                   resize: "vertical",
@@ -325,13 +325,13 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
               &larr; 다시 입력
             </Btn>
           </div>
-          <p style={{ fontSize: 11, color: "var(--tt)" }}>
+          <p style={{ fontSize: 13, color: "var(--tt)" }}>
             과목 정보를 확인하고 필요시 수정하세요. 잘못된 항목은 삭제할 수 있습니다.
           </p>
 
           <div
             style={{
-              maxHeight: 300,
+              maxHeight: 400,
               overflowY: "auto",
               display: "flex",
               flexDirection: "column",
@@ -369,14 +369,14 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                       <Tag color={c.cat.includes("필수") ? "accent" : "default"}>
                         {c.cat}
                       </Tag>
-                      <span style={{ fontSize: 11, color: "var(--tt)" }}>{c.cr}학점</span>
+                      <span style={{ fontSize: 13, color: "var(--tt)" }}>{c.cr}학점</span>
                       {c.sem && (
-                        <span style={{ fontSize: 11, color: "var(--tt)" }}>{c.sem}</span>
+                        <span style={{ fontSize: 13, color: "var(--tt)" }}>{c.sem}</span>
                       )}
                     </div>
                     <p style={{ fontSize: 13, fontWeight: 500 }}>{c.name}</p>
                     {c.prof && (
-                      <p style={{ fontSize: 11, color: "var(--tt)", marginTop: 1 }}>
+                      <p style={{ fontSize: 13, color: "var(--tt)", marginTop: 1 }}>
                         {c.prof}
                       </p>
                     )}
@@ -414,7 +414,7 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 60px 80px 70px",
+                    gridTemplateColumns: "1fr 70px 100px 80px",
                     gap: 6,
                   }}
                 >
@@ -426,7 +426,7 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                       padding: "4px 8px",
                       border: "1px solid var(--border)",
                       borderRadius: 4,
-                      fontSize: 11,
+                      fontSize: 13,
                       outline: "none",
                       background: "var(--surface)",
                     }}
@@ -439,7 +439,7 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                       padding: "4px 8px",
                       border: "1px solid var(--border)",
                       borderRadius: 4,
-                      fontSize: 11,
+                      fontSize: 13,
                       outline: "none",
                       background: "var(--surface)",
                       width: "100%",
@@ -452,7 +452,7 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                       padding: "4px 6px",
                       border: "1px solid var(--border)",
                       borderRadius: 4,
-                      fontSize: 11,
+                      fontSize: 13,
                       outline: "none",
                       background: "var(--surface)",
                     }}
@@ -468,7 +468,7 @@ AI응용사례연구Ⅰ  2  전공선택  A0  정경인
                       padding: "4px 6px",
                       border: "1px solid var(--border)",
                       borderRadius: 4,
-                      fontSize: 11,
+                      fontSize: 13,
                       outline: "none",
                       background: "var(--surface)",
                     }}

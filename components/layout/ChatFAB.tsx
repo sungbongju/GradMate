@@ -32,10 +32,10 @@ export function ChatFAB() {
       {!chatOpen && (
         <button
           onClick={() => setChatOpen(true)}
-          className="fixed bottom-[76px] right-5 z-40 w-[46px] h-[46px] rounded-full bg-black text-white border-none cursor-pointer flex items-center justify-center shadow-lg"
+          className="fixed bottom-6 right-6 z-40 w-[50px] h-[50px] rounded-full bg-black text-white border-none cursor-pointer flex items-center justify-center shadow-lg"
           aria-label="채팅 열기"
         >
-          <MessageCircle size={22} />
+          <MessageCircle size={24} />
         </button>
       )}
     </>

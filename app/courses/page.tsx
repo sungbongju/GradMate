@@ -23,7 +23,6 @@ export default function CoursesPage() {
   const [modal, setModal] = useState<ModalType>(null);
   const [editCourse, setEditCourse] = useState<Course | null>(null);
 
-  /* Handlers */
   const handleEdit = (course: Course) => {
     setEditCourse(course);
     setModal("courseForm");
@@ -35,10 +34,8 @@ export default function CoursesPage() {
 
   const handleCourseSave = (formData: Omit<Course, "id"> & { id?: string }) => {
     if (editCourse) {
-      // Edit: preserve existing id
       updateCourse(editCourse.id, formData);
     } else {
-      // Add: generate new id
       const newCourse: Course = {
         ...formData,
         id: "c" + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -54,25 +51,18 @@ export default function CoursesPage() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div
-        className="fu fu1"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <p style={{ fontSize: 15, fontWeight: 600 }}>이수현황</p>
-        <div style={{ display: "flex", gap: 6 }}>
+      <div className="fu fu1 flex justify-between items-center">
+        <div />
+        <div className="flex gap-3">
           <Btn onClick={() => setModal("timetable")}>
-            <Clock size={14} />
-            <span style={{ fontSize: 12 }}>시간표</span>
+            <Clock size={15} />
+            시간표
           </Btn>
           <Btn onClick={() => setModal("transcript")}>
-            <ClipboardList size={14} />
-            <span style={{ fontSize: 12 }}>성적표 가져오기</span>
+            <ClipboardList size={15} />
+            성적표 가져오기
           </Btn>
           <Btn
             variant="accent"
@@ -81,8 +71,8 @@ export default function CoursesPage() {
               setModal("courseForm");
             }}
           >
-            <Plus size={14} />
-            <span style={{ fontSize: 12 }}>과목 추가</span>
+            <Plus size={15} />
+            과목 추가
           </Btn>
         </div>
       </div>
@@ -104,8 +94,8 @@ export default function CoursesPage() {
 
       {/* Empty state */}
       {courses.length === 0 && (
-        <Card style={{ padding: "40px 20px", textAlign: "center" }}>
-          <p style={{ color: "var(--tt)", fontSize: 13 }}>
+        <Card className="py-16 text-center">
+          <p className="text-[14px] text-tt mb-4">
             아직 등록된 과목이 없습니다.
           </p>
           <Btn
@@ -114,14 +104,13 @@ export default function CoursesPage() {
               setEditCourse(null);
               setModal("courseForm");
             }}
-            style={{ marginTop: 12 }}
           >
-            <Plus size={14} /> 과목 추가
+            <Plus size={15} /> 과목 추가
           </Btn>
         </Card>
       )}
 
-      {/* Course Form Modal */}
+      {/* Modals */}
       <CourseFormModal
         open={modal === "courseForm"}
         onClose={() => {
@@ -132,15 +121,11 @@ export default function CoursesPage() {
         initial={editCourse}
         title={editCourse ? "과목 수정" : "과목 추가"}
       />
-
-      {/* Transcript Import Modal */}
       <TranscriptModal
         open={modal === "transcript"}
         onClose={() => setModal(null)}
         onImport={handleTranscriptImport}
       />
-
-      {/* Timetable Modal */}
       <Modal
         open={modal === "timetable"}
         onClose={() => setModal(null)}

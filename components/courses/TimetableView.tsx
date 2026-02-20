@@ -31,7 +31,7 @@ export function TimetableView({ courses, semesters }: TimetableViewProps) {
             onClick={() => setSel(s)}
             style={{
               padding: "5px 12px",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: sel === s ? 600 : 400,
               background: sel === s ? "var(--al)" : "#f3f3f3",
               color: sel === s ? "var(--accent)" : "var(--ts)",
@@ -52,8 +52,8 @@ export function TimetableView({ courses, semesters }: TimetableViewProps) {
           style={{
             display: "grid",
             gridTemplateColumns: "40px repeat(5, 1fr)",
-            fontSize: 11,
-            minWidth: 360,
+            fontSize: 13,
+            minWidth: 500,
           }}
         >
           {/* Header row */}
@@ -81,7 +81,7 @@ export function TimetableView({ courses, semesters }: TimetableViewProps) {
                   paddingRight: 8,
                   paddingTop: 4,
                   color: "var(--tt)",
-                  fontSize: 10,
+                  fontSize: 12,
                 }}
               >
                 {h}:00
@@ -92,7 +92,7 @@ export function TimetableView({ courses, semesters }: TimetableViewProps) {
                   <div
                     key={d + h}
                     style={{
-                      minHeight: 36,
+                      minHeight: 44,
                       borderTop: "1px solid #f0f0f0",
                       padding: 2,
                     }}
@@ -104,12 +104,12 @@ export function TimetableView({ courses, semesters }: TimetableViewProps) {
                           color: "var(--accent)",
                           borderRadius: 4,
                           padding: "3px 5px",
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: 500,
                           lineHeight: 1.3,
                         }}
                       >
-                        {c.name.length > 10 ? c.name.slice(0, 10) + "..." : c.name}
+                        {c.name.length > 14 ? c.name.slice(0, 14) + "..." : c.name}
                         {c.loc && (
                           <div
                             style={{

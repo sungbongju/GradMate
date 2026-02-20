@@ -25,13 +25,13 @@ export function NoticeCard({ notice }: { notice: Notice }) {
         href={notice.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="block p-3.5 transition-colors hover:bg-[#f8f8f8]"
+        className="block p-4 transition-colors hover:bg-surface-hover"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
               {notice.isPinned && (
-                <span className="text-[10px] font-semibold text-accent">
+                <span className="text-[12px] font-semibold text-accent">
                   📌
                 </span>
               )}
@@ -39,19 +39,19 @@ export function NoticeCard({ notice }: { notice: Notice }) {
                 {notice.category}
               </Tag>
               {notice.isNew && (
-                <span className="text-[10px] font-semibold text-danger px-1.5 py-0.5 bg-dl rounded">
+                <span className="text-[11px] font-semibold text-danger px-1.5 py-0.5 bg-dl rounded">
                   NEW
                 </span>
               )}
             </div>
-            <p className="text-[13px] font-medium leading-snug line-clamp-2">
+            <p className="text-[15px] font-medium leading-snug line-clamp-2">
               {notice.title}
             </p>
-            <p className="text-[11px] text-tt mt-1.5">
+            <p className="text-[13px] text-tt mt-1.5">
               {notice.source} · {notice.date}
             </p>
             {notice.isRelevant && notice.relevanceReason && (
-              <p className="text-[11px] text-accent mt-1">
+              <p className="text-[13px] text-accent mt-1">
                 💡 {notice.relevanceReason}
               </p>
             )}

@@ -19,9 +19,9 @@ export function SemesterGroup({ semester, courses, onEdit, onDelete, className }
   return (
     <Card className={className}>
       {/* Semester header */}
-      <div style={{ padding: "12px 20px 8px" }}>
-        <p style={{ fontSize: 14, fontWeight: 600 }}>{semester}</p>
-        <p style={{ fontSize: 12, color: "var(--tt)", marginTop: 1 }}>
+      <div style={{ padding: "16px 24px 10px" }}>
+        <p style={{ fontSize: 16, fontWeight: 600 }}>{semester}</p>
+        <p style={{ fontSize: 14, color: "var(--tt)", marginTop: 1 }}>
           {totalCredits}학점 · {courses.length}과목
         </p>
       </div>

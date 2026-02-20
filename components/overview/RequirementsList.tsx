@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/Card";
 import { Bar } from "@/components/ui/Bar";
-import { Check } from "lucide-react";
+import { Check, ListChecks } from "lucide-react";
 import type { Requirement } from "@/lib/types";
 
 interface RequirementsListProps {
@@ -10,64 +10,54 @@ interface RequirementsListProps {
 }
 
 export function RequirementsList({ requirements }: RequirementsListProps) {
+  const doneCount = requirements.filter((r) => r.ok).length;
+
   return (
-    <Card className="p-5">
-      <h2 className="text-[15px] font-semibold text-tp mb-4">졸업 요건</h2>
+    <Card className="overflow-hidden">
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <ListChecks size={18} strokeWidth={1.8} className="text-accent" />
+          <h2 className="text-[16px] font-semibold text-tp">졸업 요건</h2>
+        </div>
+        <span className="text-[13px] text-tt">
+          <span className="text-accent font-semibold">{doneCount}</span> / {requirements.length} 충족
+        </span>
+      </div>
 
-      <div className="flex flex-col gap-4">
+      {/* Requirements */}
+      <div className="divide-y divide-border">
         {requirements.map((req, i) => (
-          <div key={req.l} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2.5">
-              {/* numbered circle or checkmark */}
-              <div
-                className={`w-[22px] h-[22px] rounded-full flex items-center justify-center flex-shrink-0 ${
-                  req.ok
-                    ? "bg-success"
-                    : "border border-border bg-surface"
-                }`}
-              >
-                {req.ok ? (
-                  <Check size={12} strokeWidth={2.5} className="text-white" />
-                ) : (
-                  <span className="text-[11px] font-semibold text-tt">
-                    {i + 1}
-                  </span>
-                )}
-              </div>
-
-              {/* label and values */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`text-[13px] font-medium ${
-                      req.ok ? "text-success" : "text-tp"
-                    }`}
-                  >
-                    {req.l}
-                  </span>
-                  <span className="text-[12px] text-ts">
-                    {req.cur}{" "}
-                    <span className="text-tt">/ {req.tgt}</span>
-                  </span>
-                </div>
-              </div>
+          <div key={req.l} className="px-6 py-4 flex items-center gap-4">
+            {/* Status indicator */}
+            <div
+              className={`w-[30px] h-[30px] rounded-full flex items-center justify-center shrink-0 ${
+                req.ok
+                  ? "bg-success text-white"
+                  : "bg-[#f5f5f5] border border-border"
+              }`}
+            >
+              {req.ok ? (
+                <Check size={15} strokeWidth={2.5} />
+              ) : (
+                <span className="text-[12px] font-semibold text-tt">{i + 1}</span>
+              )}
             </div>
 
-            {/* progress bar */}
-            <div className="ml-[34px]">
-              <Bar
-                v={req.p}
-                max={1}
-                color={
-                  req.ok ? "var(--success)" : "var(--accent)"
-                }
-              />
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <span className={`text-[14px] font-medium ${req.ok ? "text-success" : "text-tp"}`}>
+                  {req.l}
+                </span>
+                <span className="text-[14px] tabular-nums">
+                  <span className={`font-semibold ${req.ok ? "text-success" : "text-tp"}`}>{req.cur}</span>
+                  <span className="text-tt"> / {req.tgt}</span>
+                </span>
+              </div>
+              <Bar v={req.p} max={1} color={req.ok ? "var(--success)" : "var(--accent)"} />
+              <p className="text-[12px] text-tt mt-1.5">{req.d}</p>
             </div>
-
-            {/* description */}
-            <p className="ml-[34px] text-[11px] text-tt leading-[16px]">
-              {req.d}
-            </p>
           </div>
         ))}
       </div>
