@@ -1,0 +1,90 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css");
+@import "tailwindcss";
+
+:root {
+  --bg: #fafafa;
+  --surface: #fff;
+  --border: #e8e8e8;
+  --surface-hover: #f5f5f5;
+  --tp: #111;
+  --ts: #555;
+  --tt: #999;
+  --accent: #1a56db;
+  --accent-hover: #1548b8;
+  --al: #e8effc;
+  --success: #16a34a;
+  --sl: #dcfce7;
+  --warning: #d97706;
+  --wl: #fef3c7;
+  --danger: #dc2626;
+  --dl: #fee2e2;
+  --r: 12px;
+  --rs: 6px;
+  --sidebar-w: 240px;
+  --content-max: 1200px;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-tp: var(--tp);
+  --color-ts: var(--ts);
+  --color-tt: var(--tt);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-al: var(--al);
+  --color-success: var(--success);
+  --color-sl: var(--sl);
+  --color-warning: var(--warning);
+  --color-wl: var(--wl);
+  --color-danger: var(--danger);
+  --color-dl: var(--dl);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--tp);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #ddd;
+    border-radius: 4px;
+  }
+
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer components {
+  .fu {
+    animation: fadeUp 0.3s ease-out both;
+  }
+  .fu1 { animation-delay: 0.03s; }
+  .fu2 { animation-delay: 0.06s; }
+  .fu3 { animation-delay: 0.09s; }
+  .fu4 { animation-delay: 0.12s; }
+  .fu5 { animation-delay: 0.15s; }
+}

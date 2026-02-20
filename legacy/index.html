@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GradMate</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet"/>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#fafafa;--surface:#fff;--border:#e8e8e8;--tp:#111;--ts:#555;--tt:#999;--accent:#1a56db;--al:#e8effc;--success:#16a34a;--sl:#dcfce7;--warning:#d97706;--wl:#fef3c7;--danger:#dc2626;--dl:#fee2e2;--r:10px;--rs:6px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--tp)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp .3s ease-out both}.fu1{animation-delay:.03s}.fu2{animation-delay:.06s}.fu3{animation-delay:.09s}.fu4{animation-delay:.12s}.fu5{animation-delay:.15s}
+input,select,textarea,button{font-family:inherit}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback,memo}=React;
+
+/* ── Icons ── */
+const I={
+  activity:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+  book:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+  sparkle:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>,
+  settings:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+  check:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+  plus:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  trash:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+  edit:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+  send:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+  chat:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+  x:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  download:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  upload:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+  clock:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+  clipboard:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
+};
+
+/* ── Shared UI ── */
+const Tag=({children,color='default'})=>{
+  const m={default:{bg:'#f0f0f0',c:'#555'},accent:{bg:'var(--al)',c:'var(--accent)'},success:{bg:'var(--sl)',c:'var(--success)'},warning:{bg:'var(--wl)',c:'var(--warning)'},danger:{bg:'var(--dl)',c:'var(--danger)'}};
+  const s=m[color]||m.default;
+  return <span style={{display:'inline-flex',padding:'2px 8px',borderRadius:4,fontSize:11,fontWeight:500,lineHeight:'18px',background:s.bg,color:s.c,whiteSpace:'nowrap'}}>{children}</span>;
+};
+const Bar=({v,max,color='var(--accent)'})=><div style={{height:4,background:'#ebebeb',borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${Math.min(v/max*100,100)}%`,background:color,borderRadius:2,transition:'width .6s ease'}}/></div>;
+const Card=({children,style,className=''})=><div className={className} style={{background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'var(--r)',...style}}>{children}</div>;
+const Div=()=><div style={{height:1,background:'var(--border)'}}/>;
+const Btn=({children,onClick,variant='default',style:st,...props})=>{
+  const styles={
+    default:{padding:'7px 14px',background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'var(--rs)',fontSize:13,fontWeight:500,cursor:'pointer',color:'var(--tp)',display:'inline-flex',alignItems:'center',gap:6},
+    accent:{padding:'7px 14px',background:'var(--accent)',border:'none',borderRadius:'var(--rs)',fontSize:13,fontWeight:500,cursor:'pointer',color:'#fff',display:'inline-flex',alignItems:'center',gap:6},
+    danger:{padding:'7px 14px',background:'var(--dl)',border:'none',borderRadius:'var(--rs)',fontSize:13,fontWeight:500,cursor:'pointer',color:'var(--danger)',display:'inline-flex',alignItems:'center',gap:6},
+    ghost:{padding:'4px 8px',background:'none',border:'none',borderRadius:'var(--rs)',fontSize:12,cursor:'pointer',color:'var(--tt)',display:'inline-flex',alignItems:'center',gap:4},
+  };
+  return <button onClick={onClick} style={{...styles[variant],...st}} {...props}>{children}</button>;
+};
+const Input=({label,...props})=>(
+  <div style={{display:'flex',flexDirection:'column',gap:4}}>
+    {label&&<label style={{fontSize:12,fontWeight:500,color:'var(--ts)'}}>{label}</label>}
+    <input {...props} style={{padding:'8px 12px',border:'1px solid var(--border)',borderRadius:'var(--rs)',fontSize:13,outline:'none',background:'var(--bg)',width:'100%',...(props.style||{})}}/>
+  </div>
+);
+const Select=({label,children,...props})=>(
+  <div style={{display:'flex',flexDirection:'column',gap:4}}>
+    {label&&<label style={{fontSize:12,fontWeight:500,color:'var(--ts)'}}>{label}</label>}
+    <select {...props} style={{padding:'8px 12px',border:'1px solid var(--border)',borderRadius:'var(--rs)',fontSize:13,outline:'none',background:'var(--bg)',width:'100%',...(props.style||{})}}>{children}</select>
+  </div>
+);
+const Modal=({open,onClose,title,children})=>{
+  if(!open)return null;
+  return(
+    <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',alignItems:'flex-end',justifyContent:'center'}} onClick={onClose}>
+      <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.3)'}}/>
+      <div onClick={e=>e.stopPropagation()} style={{position:'relative',width:'100%',maxWidth:480,maxHeight:'85vh',background:'var(--surface)',borderRadius:'16px 16px 0 0',overflow:'auto'}}>
+        <div style={{padding:'16px 20px',display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--border)',position:'sticky',top:0,background:'var(--surface)',zIndex:1}}>
+          <p style={{fontSize:15,fontWeight:600}}>{title}</p>
+          <button onClick={onClose} style={{background:'none',border:'none',cursor:'pointer',color:'var(--tt)',padding:4}}>{I.x}</button>
+        </div>
+        <div style={{padding:'16px 20px 24px'}}>{children}</div>
+      </div>
+    </div>
+  );
+};
+
+/* ── Data ── */
+const defaultProfile={name:'',studentId:'',dept:'AI헬스케어융합학과',degree:'석사',admYear:'2025',admSem:'2',reqCredits:24,reqSemesters:4,reqGpa:3.0};
+const defaultMilestones={qualExam:'none',proposal:'none',defense:'none',presentation:'none'};
+const msLabels={qualExam:'자격시험',proposal:'연구계획서',defense:'학위논문 본심사',presentation:'학술발표'};
+const msOptions=[{v:'none',l:'미진행'},{v:'inprog',l:'진행 중'},{v:'done',l:'완료'}];
+const STORAGE_KEY='gradmate_data';
+const gradeMap={'A+':4.5,'A0':4.0,'B+':3.5,'B0':3.0,'C+':2.5,'C0':2.0,'D+':1.5,'D0':1.0,'F':0};
+
+const loadData=()=>{try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY));if(d&&d.version)return d;}catch{}return null;};
+const defaultData={
+  version:1, profile:defaultProfile,
+  courses:[
+    {id:'c1',sem:'2025-2',name:'융합연구방법론(AI)',cr:3,cat:'공통필수',grade:'A+',prof:'박대근',day:'목',time:'09:00',loc:'미래관316'},
+    {id:'c2',sem:'2025-2',name:'AI응용사례연구Ⅰ',cr:2,cat:'전공선택',grade:'A0',prof:'정경인',day:'금',time:'10:00',loc:''},
+    {id:'c3',sem:'2025-2',name:'펨테크디지털헬스케어 인턴십',cr:1,cat:'인턴십',grade:'P',prof:'한현욱',day:'월',time:'12:00',loc:''},
+    {id:'c4',sem:'2025-2',name:'의료인공지능',cr:3,cat:'공통필수',grade:'A0',prof:'조백환',day:'수',time:'13:00',loc:'차바이오컴플렉스 B205'},
+    {id:'c5',sem:'2025-2',name:'인공지능을 활용한 시계열 예측',cr:3,cat:'전공선택',grade:'A+',prof:'박대근',day:'목',time:'13:00',loc:'미래관509'},
+  ],
+  milestones:defaultMilestones,
+};
+
+/* ── 성적표 파싱 ── */
+const parseTranscript=(text)=>{
+  const lines=text.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const courses=[];
+  const gradeSet=new Set(['A+','A0','A','B+','B0','B','C+','C0','C','D+','D0','D','F','P','NP']);
+  const catSet=new Set(['공통필수','전공필수','전공선택','인턴십','연구지도','교양필수','교양선택','일반선택']);
+  let currentSem='';
+
+  for(const line of lines){
+    // 학기 감지: "2025-2", "2025학년도 2학기", "2025-1학기" 등
+    const semMatch=line.match(/(20\d{2})\s*[-학년도\s]*(\d)\s*학?기?/);
+    if(semMatch&&line.length<30){
+      currentSem=`${semMatch[1]}-${semMatch[2]}`;
+      continue;
+    }
+
+    // 탭/여러 공백으로 분리
+    const parts=line.split(/\t+/).length>2?line.split(/\t+/):line.split(/\s{2,}/);
+    if(parts.length<3)continue;
+
+    // 성적과 학점 찾기
+    let grade='',cr=0,name='',cat='전공선택',prof='';
+    const found={gradeIdx:-1,crIdx:-1,catIdx:-1};
+
+    parts.forEach((p,i)=>{
+      const pt=p.trim();
+      if(gradeSet.has(pt)&&found.gradeIdx===-1)found.gradeIdx=i;
+      if(/^[1-9]$/.test(pt)&&found.crIdx===-1)found.crIdx=i;
+      if(catSet.has(pt)&&found.catIdx===-1)found.catIdx=i;
+    });
+
+    if(found.gradeIdx===-1)continue; // 성적 없으면 스킵
+
+    grade=parts[found.gradeIdx].trim();
+    if(grade==='A')grade='A0';
+    if(grade==='B')grade='B0';
+    if(grade==='C')grade='C0';
+    if(grade==='D')grade='D0';
+
+    if(found.crIdx!==-1)cr=parseInt(parts[found.crIdx].trim());
+    if(found.catIdx!==-1)cat=parts[found.catIdx].trim();
+
+    // 과목명: 성적/학점/구분이 아닌 첫 번째 의미 있는 텍스트
+    const usedIdx=new Set([found.gradeIdx,found.crIdx,found.catIdx]);
+    for(let i=0;i<parts.length;i++){
+      if(!usedIdx.has(i)){
+        const pt=parts[i].trim();
+        // 과목코드(숫자+영문) 스킵, 짧은 숫자 스킵
+        if(pt.length>1&&!/^\d+$/.test(pt)&&!/^[A-Z]{2,}\d+$/.test(pt)){
+          if(!name)name=pt;
+          else if(!prof&&pt.length>=2&&pt.length<=4&&/^[가-힣]+$/.test(pt))prof=pt;
+        }
+      }
+    }
+
+    if(!name)continue;
+    if(!cr)cr=3; // 기본 3학점
+
+    courses.push({
+      id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+      sem:currentSem||'',
+      name,cr,cat,grade,prof,day:'',time:'',loc:''
+    });
+  }
+  return courses;
+};
+
+/* ── 엑셀 성적표 파싱 ── */
+const parseExcel=(arrayBuffer)=>{
+  const wb=XLSX.read(arrayBuffer,{type:'array'});
+  const courses=[];
+  const gradeSet=new Set(['A+','A0','A','B+','B0','B','C+','C0','C','D+','D0','D','F','P','NP']);
+  const catMap={'공통필수':'공통필수','전공필수':'전공필수','전공선택':'전공선택','인턴십':'인턴십','연구지도':'연구지도','교양필수':'교양필수','교양선택':'교양선택','일반선택':'일반선택','교직':'전공선택'};
+
+  for(const sheetName of wb.SheetNames){
+    const ws=wb.Sheets[sheetName];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    if(rows.length<2)continue;
+
+    // 헤더 행 찾기: '과목명' 또는 '교과목명' 등이 포함된 행
+    let headerIdx=-1;
+    let colMap={};
+    const nameKeys=['과목명','교과목명','교과목','과목','subject','coursename','course_name'];
+    const crKeys=['학점','credits','credit','이수학점'];
+    const gradeKeys=['성적','등급','grade','평점','학점등급'];
+    const catKeys=['이수구분','구분','영역','category','type','이수'];
+    const semKeys=['학기','학년도','semester','year','년도/학기','수강학기'];
+    const profKeys=['담당교수','교수','교수명','교원','professor','instructor'];
+    const codeKeys=['과목코드','학수번호','코드','교과목번호','code','course_code'];
+
+    const findCol=(row,keys)=>{
+      for(let c=0;c<row.length;c++){
+        const v=String(row[c]).replace(/\s/g,'').toLowerCase();
+        for(const k of keys){
+          if(v.includes(k.toLowerCase()))return c;
+        }
+      }
+      return -1;
+    };
+
+    for(let r=0;r<Math.min(rows.length,10);r++){
+      const row=rows[r].map(c=>String(c).trim());
+      const nameCol=findCol(row,nameKeys);
+      if(nameCol!==-1){
+        headerIdx=r;
+        colMap={
+          name:nameCol,
+          cr:findCol(row,crKeys),
+          grade:findCol(row,gradeKeys),
+          cat:findCol(row,catKeys),
+          sem:findCol(row,semKeys),
+          prof:findCol(row,profKeys),
+          code:findCol(row,codeKeys),
+        };
+        break;
+      }
+    }
+
+    // 헤더를 못 찾으면 첫 행을 인덱스 기반으로 추정
+    if(headerIdx===-1){
+      headerIdx=0;
+      // 2행 이상이고 과목명 같은 긴 텍스트가 있는 열 찾기
+      if(rows.length>=2){
+        const sampleRow=rows[1].map(c=>String(c).trim());
+        let longestIdx=0,longestLen=0;
+        sampleRow.forEach((v,i)=>{if(v.length>longestLen&&isNaN(v)){longestLen=v.length;longestIdx=i;}});
+        colMap={name:longestIdx,cr:-1,grade:-1,cat:-1,sem:-1,prof:-1,code:-1};
+      }
+    }
+
+    // 데이터 행 파싱
+    for(let r=headerIdx+1;r<rows.length;r++){
+      const row=rows[r].map(c=>String(c).trim());
+      if(row.every(c=>!c))continue; // 빈 행 스킵
+
+      const name=colMap.name!==-1?row[colMap.name]:'';
+      if(!name||name.length<2)continue;
+
+      let cr=colMap.cr!==-1?parseInt(row[colMap.cr]):0;
+      if(!cr||isNaN(cr))cr=3;
+
+      let grade=colMap.grade!==-1?row[colMap.grade]:'';
+      grade=grade.trim();
+      if(grade==='A')grade='A0';
+      if(grade==='B')grade='B0';
+      if(grade==='C')grade='C0';
+      if(grade==='D')grade='D0';
+      if(!gradeSet.has(grade))grade='';
+
+      let cat=colMap.cat!==-1?row[colMap.cat]:'전공선택';
+      cat=catMap[cat]||'전공선택';
+
+      let sem=colMap.sem!==-1?row[colMap.sem]:'';
+      // 학기 형식 정규화: "2025학년도 2학기" → "2025-2", "2025/2" → "2025-2"
+      if(sem){
+        const semMatch=sem.match(/(20\d{2})\s*[-/학년도\s]*(\d)/);
+        if(semMatch)sem=`${semMatch[1]}-${semMatch[2]}`;
+      }
+
+      let prof=colMap.prof!==-1?row[colMap.prof]:'';
+
+      courses.push({
+        id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+        sem,name,cr,cat,grade,prof,day:'',time:'',loc:''
+      });
+    }
+  }
+  return courses;
+};
+
+/* ══════════════════════════════════════════════
+   독립 컴포넌트: ChatBot
+   ══════════════════════════════════════════════ */
+function ChatBot({onClose,contextData}){
+  const [msgs,setMsgs]=useState([{role:'ai',text:'안녕하세요. 졸업요건에 대해 궁금한 점을 물어보세요.'}]);
+  const [ci,setCi]=useState('');
+  const endRef=useRef(null);
+  const inputRef=useRef(null);
+  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[msgs]);
+
+  const respond=(q)=>{
+    const i=q.toLowerCase();
+    const {totalCr,reqCredits,semCount,reqSemesters,gpa}=contextData;
+    if(i.includes('졸업')&&(i.includes('요건')||i.includes('조건')))
+      return 'AI헬스케어융합학과 석사과정 졸업요건 (수강편람 p.26~27)\n\n[수료 요건]\n· 등록학기: 4학기 이상\n· 이수학점: 24학점 이상\n· 교과목: 학과 지정 공통·전공필수 이수\n· 평점평균: 3.0(B0) 이상\n· 학술발표: 학위논문 제출 전 학술대회 1편 이상\n\n[학위수여 요건]\n1. 자격시험 합격\n2. 연구계획서 제출 및 심사위원 제청 승인\n3. 학위논문 본심사 합격\n4. 학술발표 요건 충족\n5. 학위논문 제출\n\n재적연한: 12학기';
+    if(i.includes('자격시험'))
+      return '자격시험 안내 (p.13, p.26)\n\n· 응시자격: 15학점 이상 취득\n· 시험과목: 학과 개설과목 중 2과목 (공통필수 1과목 포함)\n· 합격기준: 각 과목 70점 이상 (100점 만점)\n· 응시료: 과목당 30,000원\n\n합격해야 연구계획서 제출 가능';
+    if(i.includes('학술')&&(i.includes('발표')||i.includes('대회')))
+      return '학술발표 요건 (p.26)\n\n· 학위논문 제출 이전까지\n· 교내외 학술단체가 주관하는 학술대회에서\n· 1편 이상 논문 발표 (공동저자 이상)';
+    if(i.includes('학점'))
+      return `현재 이수 현황\n\n· 이수학점: ${totalCr} / ${reqCredits}학점 (부족: ${Math.max(reqCredits-totalCr,0)}학점)\n· 등록학기: ${semCount} / ${reqSemesters}학기\n· 평점: ${gpa}\n\n15학점 이상 취득 시 자격시험 응시 가능`;
+    if(i.includes('수강신청'))
+      return '2026학년도 1학기 수강신청\n\n· 수강신청: 2026.02.04~06\n· 등록금 납부: 02.23~27\n· 개강: 3월 초\n\n학기당 12학점 초과 불가';
+    if(i.includes('연구지도')||i.includes('연구계획서'))
+      return '연구계획서 & 연구지도\n\n· 자격시험 합격한 학기에 연구계획서 제출 가능\n· 연구지도: 승인 이후 차기 학기부터 수강\n· 순서: 연구지도I → II → 개인연구지도\n· 학기당 1과목만, 졸업 전 연구지도I 필수';
+    return '다음 키워드로 질문해 보세요.\n\n· 졸업요건 · 자격시험 · 학술발표\n· 남은 학점 · 수강신청 · 연구지도';
+  };
+
+  const send=(text)=>{
+    const q=(text||ci).trim();
+    if(!q)return;
+    setCi('');
+    setMsgs(p=>[...p,{role:'user',text:q}]);
+    setTimeout(()=>setMsgs(p=>[...p,{role:'ai',text:respond(q)}]),300);
+  };
+
+  return(
+    <div style={{position:'fixed',bottom:72,right:16,left:16,maxWidth:400,marginLeft:'auto',background:'var(--surface)',border:'1px solid var(--border)',borderRadius:'var(--r)',boxShadow:'0 12px 40px rgba(0,0,0,0.12)',display:'flex',flexDirection:'column',zIndex:100,overflow:'hidden',maxHeight:'70vh'}}>
+      <div style={{padding:'13px 16px',display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--border)'}}>
+        <p style={{fontSize:14,fontWeight:600}}>졸업요건 Q&A</p>
+        <button onClick={onClose} style={{background:'none',border:'none',cursor:'pointer',color:'var(--tt)',padding:4}}>{I.x}</button>
+      </div>
+      <div style={{flex:1,overflowY:'auto',padding:14,display:'flex',flexDirection:'column',gap:8,minHeight:180,maxHeight:300}}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start'}}>
+            <div style={{maxWidth:'85%',padding:'8px 12px',borderRadius:8,background:m.role==='user'?'var(--accent)':'#f3f3f3',color:m.role==='user'?'#fff':'var(--tp)',fontSize:13,lineHeight:1.6,whiteSpace:'pre-line'}}>{m.text}</div>
+          </div>
+        ))}
+        <div ref={endRef}/>
+      </div>
+      <div style={{padding:10,borderTop:'1px solid var(--border)'}}>
+        <div style={{display:'flex',gap:8}}>
+          <input ref={inputRef} value={ci} onChange={e=>setCi(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.keyCode!==229)send()}}
+            placeholder="질문을 입력하세요"
+            style={{flex:1,padding:'8px 12px',border:'1px solid var(--border)',borderRadius:7,fontSize:13,outline:'none',background:'var(--bg)'}}/>
+          <button onClick={()=>send()} style={{padding:'8px 12px',background:'var(--accent)',border:'none',borderRadius:7,color:'#fff',cursor:'pointer',display:'flex',alignItems:'center'}}>{I.send}</button>
+        </div>
+        <div style={{display:'flex',gap:6,marginTop:8,overflowX:'auto',paddingBottom:2}}>
+          {['졸업요건','자격시험','학술발표','남은 학점'].map(q=>(
+            <button key={q} onClick={()=>send(q)} style={{whiteSpace:'nowrap',fontSize:11,padding:'4px 10px',background:'#f3f3f3',border:'1px solid var(--border)',borderRadius:5,cursor:'pointer',color:'var(--ts)'}}>{q}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   독립 컴포넌트: CourseFormModal
+   ══════════════════════════════════════════════ */
+function CourseFormModal({open,onClose,onSave,initial,title}){
+  const [f,setF]=useState(initial||{sem:'',name:'',cr:3,cat:'전공선택',grade:'',prof:'',day:'',time:'',loc:''});
+  useEffect(()=>{if(open&&initial)setF({...initial})},[open]);
+  if(!open)return null;
+  return(
+    <Modal open={true} onClose={onClose} title={title}>
+      <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        <Input label="학기" placeholder="2025-2" value={f.sem} onChange={e=>setF({...f,sem:e.target.value})}/>
+        <Input label="과목명" placeholder="과목명 입력" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+          <Input label="학점" type="number" min={1} max={12} value={f.cr} onChange={e=>setF({...f,cr:parseInt(e.target.value)||0})}/>
+          <Select label="구분" value={f.cat} onChange={e=>setF({...f,cat:e.target.value})}>
+            {['공통필수','전공필수','전공선택','인턴십','연구지도'].map(c=><option key={c}>{c}</option>)}
+          </Select>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+          <Select label="성적" value={f.grade} onChange={e=>setF({...f,grade:e.target.value})}>
+            <option value="">미입력</option>
+            {['A+','A0','B+','B0','C+','C0','D+','D0','F','P','NP'].map(g=><option key={g}>{g}</option>)}
+          </Select>
+          <Input label="교수" placeholder="교수명" value={f.prof} onChange={e=>setF({...f,prof:e.target.value})}/>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+          <Select label="요일" value={f.day} onChange={e=>setF({...f,day:e.target.value})}>
+            <option value="">-</option>
+            {['월','화','수','목','금','토'].map(d=><option key={d}>{d}</option>)}
+          </Select>
+          <Input label="시간" placeholder="09:00" value={f.time} onChange={e=>setF({...f,time:e.target.value})}/>
+          <Input label="강의실" placeholder="" value={f.loc} onChange={e=>setF({...f,loc:e.target.value})}/>
+        </div>
+        <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:4}}>
+          <Btn onClick={onClose}>취소</Btn>
+          <Btn variant="accent" onClick={()=>{if(f.name.trim())onSave(f)}}>저장</Btn>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   독립 컴포넌트: ProfileFormModal (학번 파싱 추가)
+   ══════════════════════════════════════════════ */
+function ProfileFormModal({open,onClose,onSave,initial}){
+  const [f,setF]=useState(initial);
+  useEffect(()=>{if(open){setF({...initial});}},[open]);
+
+  if(!open)return null;
+  return(
+    <Modal open={true} onClose={onClose} title="학생 정보 수정">
+      <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        <Input label="학번" placeholder="예: 20252001" value={f.studentId} onChange={e=>setF({...f,studentId:e.target.value})}/>
+        <Input label="이름" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
+        <Select label="학과" value={f.dept} onChange={e=>setF({...f,dept:e.target.value})}>
+          {['AI헬스케어융합학과','의학과','간호학과','생명과학과','바이오융합과학과','약학과','고령친화산업학과'].map(d=><option key={d}>{d}</option>)}
+        </Select>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+          <Select label="과정" value={f.degree} onChange={e=>setF({...f,degree:e.target.value})}>
+            {['석사','박사','석·박사통합'].map(d=><option key={d}>{d}</option>)}
+          </Select>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+            <Input label="입학년도" value={f.admYear} onChange={e=>setF({...f,admYear:e.target.value})}/>
+            <Select label="학기" value={f.admSem} onChange={e=>setF({...f,admSem:e.target.value})}>
+              <option value="1">전기 (3월)</option><option value="2">후기 (9월)</option>
+            </Select>
+          </div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+          <Input label="졸업학점" type="number" value={f.reqCredits} onChange={e=>setF({...f,reqCredits:parseInt(e.target.value)||24})}/>
+          <Input label="필요학기" type="number" value={f.reqSemesters} onChange={e=>setF({...f,reqSemesters:parseInt(e.target.value)||4})}/>
+          <Input label="최소GPA" type="number" step="0.1" value={f.reqGpa} onChange={e=>setF({...f,reqGpa:parseFloat(e.target.value)||3.0})}/>
+        </div>
+        <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:4}}>
+          <Btn onClick={onClose}>취소</Btn>
+          <Btn variant="accent" onClick={()=>onSave(f)}>저장</Btn>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   독립 컴포넌트: TranscriptModal (텍스트 붙여넣기 + 엑셀 업로드)
+   ══════════════════════════════════════════════ */
+function TranscriptModal({open,onClose,onImport}){
+  const [text,setText]=useState('');
+  const [preview,setPreview]=useState([]);
+  const [step,setStep]=useState('input'); // input | preview
+  const [mode,setMode]=useState('excel'); // excel | text
+  const [loading,setLoading]=useState(false);
+  const [fileName,setFileName]=useState('');
+  const excelRef=useRef(null);
+
+  useEffect(()=>{if(open){setText('');setPreview([]);setStep('input');setMode('excel');setLoading(false);setFileName('');}},[open]);
+
+  const handleParse=()=>{
+    const parsed=parseTranscript(text);
+    if(parsed.length===0){
+      alert('인식된 과목이 없습니다. 형식을 확인해주세요.');
+      return;
+    }
+    setPreview(parsed);
+    setStep('preview');
+  };
+
+  const handleExcel=(e)=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    setFileName(file.name);
+    setLoading(true);
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const parsed=parseExcel(ev.target.result);
+        if(parsed.length===0){
+          alert('인식된 과목이 없습니다. 엑셀 형식을 확인해주세요.\n\n과목명, 학점, 성적 등의 열이 포함되어야 합니다.');
+          setLoading(false);
+          return;
+        }
+        setPreview(parsed);
+        setStep('preview');
+      }catch(err){
+        alert('엑셀 파일을 읽을 수 없습니다.\n'+err.message);
+      }
+      setLoading(false);
+    };
+    reader.readAsArrayBuffer(file);
+    e.target.value='';
+  };
+
+  const handleImport=()=>{
+    onImport(preview);
+    onClose();
+  };
+
+  const removeFromPreview=(idx)=>{
+    setPreview(p=>p.filter((_,i)=>i!==idx));
+  };
+
+  const updatePreviewField=(idx,field,value)=>{
+    setPreview(p=>p.map((c,i)=>i===idx?{...c,[field]:field==='cr'?parseInt(value)||0:value}:c));
+  };
+
+  if(!open)return null;
+  return(
+    <Modal open={true} onClose={onClose} title="성적표 가져오기">
+      {step==='input'?(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          {/* 모드 탭 */}
+          <div style={{display:'flex',gap:0,borderRadius:'var(--rs)',overflow:'hidden',border:'1px solid var(--border)'}}>
+            {[{id:'excel',l:'📄 엑셀 파일 업로드'},{id:'text',l:'📋 텍스트 붙여넣기'}].map(m=>(
+              <button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,padding:'9px 0',fontSize:12,fontWeight:mode===m.id?600:400,background:mode===m.id?'var(--al)':'var(--surface)',color:mode===m.id?'var(--accent)':'var(--ts)',border:'none',cursor:'pointer',transition:'all .15s'}}>{m.l}</button>
+            ))}
+          </div>
+
+          {mode==='excel'?(
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <p style={{fontSize:12,color:'var(--ts)',lineHeight:1.6}}>
+                학교 포털에서 다운로드한 성적표 엑셀 파일(.xlsx, .xls, .csv)을 업로드하세요.<br/>
+                과목명, 학점, 성적 열을 자동으로 인식합니다.
+              </p>
+              <div
+                onClick={()=>excelRef.current?.click()}
+                style={{border:'2px dashed var(--border)',borderRadius:'var(--r)',padding:'32px 20px',textAlign:'center',cursor:'pointer',background:'var(--bg)',transition:'border-color .15s'}}
+                onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor='var(--accent)';}}
+                onDragLeave={e=>{e.currentTarget.style.borderColor='var(--border)';}}
+                onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor='var(--border)';const f=e.dataTransfer.files[0];if(f)handleExcel({target:{files:[f],value:''}});}}
+              >
+                {loading?(
+                  <div>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--accent)'}}>분석 중...</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>엑셀 파일을 읽고 있습니다</p>
+                  </div>
+                ):fileName?(
+                  <div>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--success)'}}>✓ {fileName}</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>다른 파일을 선택하려면 클릭하세요</p>
+                  </div>
+                ):(
+                  <div>
+                    <p style={{fontSize:24,marginBottom:8}}>📊</p>
+                    <p style={{fontSize:14,fontWeight:500,color:'var(--tp)'}}>엑셀 파일을 여기에 놓거나 클릭</p>
+                    <p style={{fontSize:12,color:'var(--tt)',marginTop:4}}>.xlsx, .xls, .csv 지원</p>
+                  </div>
+                )}
+                <input ref={excelRef} type="file" accept=".xlsx,.xls,.csv,.tsv" onChange={handleExcel} style={{display:'none'}}/>
+              </div>
+              <div style={{background:'#f8f8f8',borderRadius:8,padding:12,border:'1px solid var(--border)'}}>
+                <p style={{fontSize:11,fontWeight:600,color:'var(--tt)',marginBottom:6}}>💡 엑셀 파일 다운로드 방법</p>
+                <p style={{fontSize:11,color:'var(--ts)',lineHeight:1.7}}>
+                  1. 학교 포털 → 성적조회/이수현황<br/>
+                  2. 엑셀 다운로드 버튼 클릭<br/>
+                  3. 다운로드된 파일을 여기에 업로드
+                </p>
+              </div>
+            </div>
+          ):(
+            <div style={{display:'flex',flexDirection:'column',gap:14}}>
+              <p style={{fontSize:12,color:'var(--ts)',lineHeight:1.6}}>
+                학교 포털에서 성적표를 복사하여 아래에 붙여넣으세요.<br/>
+                탭 또는 공백으로 구분된 텍스트를 자동으로 인식합니다.
+              </p>
+              <div style={{background:'#f8f8f8',borderRadius:8,padding:12,border:'1px solid var(--border)'}}>
+                <p style={{fontSize:11,fontWeight:600,color:'var(--tt)',marginBottom:6}}>지원 형식 예시</p>
+                <pre style={{fontSize:10,color:'var(--ts)',lineHeight:1.6,whiteSpace:'pre-wrap',margin:0}}>
+{`2025-2학기
+융합연구방법론(AI)  3  공통필수  A+
+AI응용사례연구Ⅰ  2  전공선택  A0  정경인
+의료인공지능  3  공통필수  A0  조백환`}
+                </pre>
+              </div>
+              <textarea
+                value={text}
+                onChange={e=>setText(e.target.value)}
+                placeholder="성적표를 여기에 붙여넣으세요..."
+                style={{width:'100%',minHeight:150,padding:12,border:'1px solid var(--border)',borderRadius:'var(--rs)',fontSize:12,outline:'none',background:'var(--bg)',resize:'vertical',lineHeight:1.6,fontFamily:'monospace'}}
+              />
+              <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+                <Btn onClick={onClose}>취소</Btn>
+                <Btn variant="accent" onClick={handleParse} disabled={!text.trim()}>{I.clipboard} 분석하기</Btn>
+              </div>
+            </div>
+          )}
+        </div>
+      ):(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <p style={{fontSize:13,fontWeight:600}}>{preview.length}개 과목 인식됨</p>
+            <Btn variant="ghost" onClick={()=>{setStep('input');setFileName('');setPreview([]);}}>← 다시 입력</Btn>
+          </div>
+          <p style={{fontSize:11,color:'var(--tt)'}}>과목 정보를 확인하고 필요시 수정하세요. 잘못된 항목은 삭제할 수 있습니다.</p>
+          <div style={{maxHeight:300,overflowY:'auto',display:'flex',flexDirection:'column',gap:6}}>
+            {preview.map((c,i)=>(
+              <div key={i} style={{padding:'10px 12px',background:'var(--bg)',borderRadius:'var(--rs)',border:'1px solid var(--border)'}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:2,flexWrap:'wrap'}}>
+                      <Tag color={c.cat.includes('필수')?'accent':'default'}>{c.cat}</Tag>
+                      <span style={{fontSize:11,color:'var(--tt)'}}>{c.cr}학점</span>
+                      {c.sem&&<span style={{fontSize:11,color:'var(--tt)'}}>{c.sem}</span>}
+                    </div>
+                    <p style={{fontSize:13,fontWeight:500}}>{c.name}</p>
+                    {c.prof&&<p style={{fontSize:11,color:'var(--tt)',marginTop:1}}>{c.prof}</p>}
+                  </div>
+                  <span style={{fontSize:15,fontWeight:700,color:c.grade?.startsWith('A')?'var(--success)':c.grade==='P'?'var(--accent)':'var(--tp)',flexShrink:0}}>{c.grade||'-'}</span>
+                  <button onClick={()=>removeFromPreview(i)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--danger)',padding:4,flexShrink:0}}>{I.trash}</button>
+                </div>
+                {/* 인라인 수정 */}
+                <div style={{display:'grid',gridTemplateColumns:'1fr 60px 80px 70px',gap:6}}>
+                  <input value={c.sem} onChange={e=>updatePreviewField(i,'sem',e.target.value)} placeholder="학기" style={{padding:'4px 8px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}/>
+                  <input type="number" value={c.cr} onChange={e=>updatePreviewField(i,'cr',e.target.value)} style={{padding:'4px 8px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)',width:'100%'}}/>
+                  <select value={c.cat} onChange={e=>updatePreviewField(i,'cat',e.target.value)} style={{padding:'4px 6px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}>
+                    {['공통필수','전공필수','전공선택','인턴십','연구지도'].map(o=><option key={o}>{o}</option>)}
+                  </select>
+                  <select value={c.grade} onChange={e=>updatePreviewField(i,'grade',e.target.value)} style={{padding:'4px 6px',border:'1px solid var(--border)',borderRadius:4,fontSize:11,outline:'none',background:'var(--surface)'}}>
+                    <option value="">미입력</option>
+                    {['A+','A0','B+','B0','C+','C0','D+','D0','F','P','NP'].map(g=><option key={g}>{g}</option>)}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+          {preview.length===0&&<p style={{textAlign:'center',color:'var(--tt)',fontSize:13,padding:20}}>모든 과목이 제거되었습니다.</p>}
+          <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
+            <Btn onClick={onClose}>취소</Btn>
+            <Btn variant="accent" onClick={handleImport} disabled={preview.length===0}>{I.plus} {preview.length}개 과목 추가</Btn>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   Timetable 컴포넌트
+   ══════════════════════════════════════════════ */
+function TimetableView({courses,semesters}){
+  const [sel,setSel]=useState(semesters.length?semesters[semesters.length-1]:'');
+  const semCs=courses.filter(c=>c.sem===sel&&c.day&&c.time);
+  const days=['월','화','수','목','금'];
+  const hours=Array.from({length:10},(_,i)=>i+9);
+  const getC=(day,h)=>semCs.find(c=>c.day===day&&parseInt(c.time)===h);
+  return(
+    <div>
+      <div style={{display:'flex',gap:6,marginBottom:14,overflowX:'auto'}}>
+        {semesters.map(s=>(
+          <button key={s} onClick={()=>setSel(s)} style={{padding:'5px 12px',fontSize:12,fontWeight:sel===s?600:400,background:sel===s?'var(--al)':'#f3f3f3',color:sel===s?'var(--accent)':'var(--ts)',border:'none',borderRadius:5,cursor:'pointer',whiteSpace:'nowrap'}}>{s}</button>
+        ))}
+      </div>
+      <div style={{overflowX:'auto'}}>
+        <div style={{display:'grid',gridTemplateColumns:'40px repeat(5,1fr)',fontSize:11,minWidth:360}}>
+          <div/>
+          {days.map(d=><div key={d} style={{textAlign:'center',fontWeight:600,padding:'6px 0',color:'var(--ts)'}}>{d}</div>)}
+          {hours.map(h=>(
+            <React.Fragment key={h}>
+              <div style={{textAlign:'right',paddingRight:8,paddingTop:4,color:'var(--tt)',fontSize:10}}>{h}:00</div>
+              {days.map(d=>{
+                const c=getC(d,h);
+                return(
+                  <div key={d+h} style={{minHeight:36,borderTop:'1px solid #f0f0f0',padding:2}}>
+                    {c&&<div style={{background:'var(--al)',color:'var(--accent)',borderRadius:4,padding:'3px 5px',fontSize:10,fontWeight:500,lineHeight:1.3}}>
+                      {c.name.length>10?c.name.slice(0,10)+'…':c.name}
+                      {c.loc&&<div style={{color:'var(--ts)',fontWeight:400,marginTop:1}}>{c.loc}</div>}
+                    </div>}
+                  </div>
+                );
+              })}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════
+   Main App
+   ══════════════════════════════════════════════ */
+function App(){
+  const [data,setData]=useState(()=>loadData()||defaultData);
+  const [tab,setTab]=useState('overview');
+  const [modal,setModal]=useState(null);
+  const [editCourse,setEditCourse]=useState(null);
+  const [chatOpen,setChatOpen]=useState(false);
+  const fileRef=useRef(null);
+
+  useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(data))},[data]);
+
+  const update=(fn)=>setData(d=>{const n=JSON.parse(JSON.stringify(d));fn(n);return n;});
+  const {profile:pf,courses:cs,milestones:ms}=data;
+
+  /* Computed */
+  const totalCr=cs.reduce((s,c)=>s+c.cr,0);
+  const gradedCs=cs.filter(c=>c.grade&&c.grade!=='P'&&c.grade!=='NP');
+  const gpa=gradedCs.length?Math.round(gradedCs.reduce((s,c)=>{const g=gradeMap[c.grade]||0;return s+g*c.cr},0)/gradedCs.reduce((s,c)=>s+c.cr,0)*100)/100:0;
+  const semesters=[...new Set(cs.map(c=>c.sem))].sort();
+  const semCount=semesters.length;
+  const msDone=(k)=>ms[k]==='done'?1:0;
+  const msPct=(k)=>ms[k]==='done'?1:ms[k]==='inprog'?0.5:0;
+  const overall=Math.round(Math.min(totalCr/pf.reqCredits,1)*25+Math.min(semCount/pf.reqSemesters,1)*20+(gpa>=pf.reqGpa?15:0)+msDone('qualExam')*15+msDone('defense')*15+msDone('presentation')*10);
+  const reqs=[
+    {l:'이수학점',cur:`${totalCr}`,tgt:`${pf.reqCredits}학점`,p:totalCr/pf.reqCredits,ok:totalCr>=pf.reqCredits,d:'공통·전공필수 포함'},
+    {l:'등록학기',cur:`${semCount}`,tgt:`${pf.reqSemesters}학기`,p:semCount/pf.reqSemesters,ok:semCount>=pf.reqSemesters,d:`${Math.max(pf.reqSemesters-semCount,0)}학기 남음`},
+    {l:'평점평균',cur:`${gpa}`,tgt:`${pf.reqGpa} 이상`,p:gpa>=pf.reqGpa?1:gpa/pf.reqGpa,ok:gpa>=pf.reqGpa,d:gpa>=pf.reqGpa?'기준 충족':'기준 미달'},
+    {l:'자격시험',cur:msOptions.find(o=>o.v===ms.qualExam).l,tgt:'합격',p:msPct('qualExam'),ok:msDone('qualExam'),d:'15학점 이상 취득 후 응시'},
+    {l:'학위논문',cur:msOptions.find(o=>o.v===ms.defense).l,tgt:'본심사 합격',p:msPct('defense'),ok:msDone('defense'),d:'연구계획서 → 심사위원 제청 → 본심사'},
+    {l:'학술발표',cur:msOptions.find(o=>o.v===ms.presentation).l,tgt:'1편 이상',p:msPct('presentation'),ok:msDone('presentation'),d:'교내외 학술대회 (공동저자 이상)'},
+  ];
+
+  const exportJSON=()=>{const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gradmate_backup.json';a.click();};
+  const importJSON=(e)=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=(ev)=>{try{const d=JSON.parse(ev.target.result);if(d.version){setData(d);setModal(null);}}catch{alert('잘못된 파일입니다.')}};r.readAsText(f);};
+  const resetData=()=>{if(confirm('모든 데이터를 초기화합니다.')){setData(defaultData);setModal(null);}};
+
+  /* 성적표 가져오기 핸들러 (중복 과목 방지) */
+  const handleTranscriptImport=(newCourses)=>{
+    update(d=>{
+      const existing=new Set(d.courses.map(c=>`${c.sem}|${c.name}`));
+      const unique=newCourses.filter(c=>!existing.has(`${c.sem}|${c.name}`));
+      const dupeCount=newCourses.length-unique.length;
+      d.courses=[...d.courses,...unique];
+      if(dupeCount>0)setTimeout(()=>alert(`${unique.length}개 과목 추가됨 (중복 ${dupeCount}개 제외)`),100);
+    });
+  };
+
+  /* ─ Overview ─ */
+  const Overview=()=>(
+    <div style={{display:'flex',flexDirection:'column',gap:14}}>
+      <Card className="fu fu1" style={{padding:'20px 22px'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+          <div>
+            <p style={{fontSize:13,color:'var(--tt)',marginBottom:2}}>{pf.dept} {pf.degree}과정</p>
+            <p style={{fontSize:13,color:'var(--tt)'}}>{pf.admYear}학년도 {pf.admSem==='1'?'전기':'후기'} 입학{pf.name?` · ${pf.name}`:''}{pf.studentId?` · ${pf.studentId}`:''}</p>
+          </div>
+          <div style={{textAlign:'right'}}>
+            <p style={{fontSize:28,fontWeight:700,letterSpacing:'-0.03em'}}>{overall}<span style={{fontSize:14,fontWeight:500,color:'var(--tt)'}}>%</span></p>
+            <p style={{fontSize:11,color:'var(--tt)'}}>졸업 진행률</p>
+          </div>
+        </div>
+        <div style={{marginTop:14}}><Bar v={overall} max={100}/></div>
+      </Card>
+      <div className="fu fu2" style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+        {[{l:'이수학점',v:totalCr,s:`/${pf.reqCredits}`},{l:'평점평균',v:gpa,s:'/4.5'},{l:'등록학기',v:semCount,s:`/${pf.reqSemesters}`}].map((x,i)=>(
+          <Card key={i} style={{padding:'14px'}}>
+            <p style={{fontSize:11,color:'var(--tt)',marginBottom:6}}>{x.l}</p>
+            <p style={{fontSize:22,fontWeight:700,letterSpacing:'-0.02em'}}>{x.v}<span style={{fontSize:12,fontWeight:400,color:'var(--tt)'}}>{x.s}</span></p>
+          </Card>
+        ))}
+      </div>
+      <Card className="fu fu3">
+        <div style={{padding:'14px 20px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <p style={{fontSize:14,fontWeight:600}}>졸업요건</p>
+          <Btn variant="ghost" onClick={()=>setModal('milestones')}>{I.edit}<span>수정</span></Btn>
+        </div>
+        <Div/>
+        <div style={{padding:'2px 0'}}>
+          {reqs.map((r,i)=>(
+            <div key={i} style={{padding:'11px 20px',display:'flex',alignItems:'center',gap:12}}>
+              <div style={{width:20,height:20,borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,background:r.ok?'var(--success)':'#e5e5e5',color:r.ok?'#fff':'#bbb'}}>
+                {r.ok?I.check:<span style={{fontSize:11,fontWeight:600}}>{i+1}</span>}
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:2}}>
+                  <span style={{fontSize:13,fontWeight:500,color:r.ok?'var(--success)':'var(--tp)'}}>{r.l}</span>
+                  <span style={{fontSize:12,color:'var(--tt)',flexShrink:0}}>{r.cur} / {r.tgt}</span>
+                </div>
+                <Bar v={r.p*100} max={100} color={r.ok?'var(--success)':'var(--accent)'}/>
+                <p style={{fontSize:11,color:'var(--tt)',marginTop:4}}>{r.d}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="fu fu4" style={{padding:'14px 20px'}}>
+        <p style={{fontSize:14,fontWeight:600,marginBottom:12}}>학위취득 절차</p>
+        <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+          {[{k:'qualExam',l:'자격시험'},{k:'proposal',l:'연구계획서'},{k:null,l:'심사위원 제청'},{k:'defense',l:'본심사'},{k:'presentation',l:'학술발표'},{k:null,l:'논문 제출'}].map((s,i,a)=>(
+            <React.Fragment key={i}>
+              <span style={{fontSize:12,fontWeight:500,padding:'4px 10px',background:s.k&&ms[s.k]==='done'?'var(--sl)':s.k&&ms[s.k]==='inprog'?'var(--wl)':'#f5f5f5',color:s.k&&ms[s.k]==='done'?'var(--success)':s.k&&ms[s.k]==='inprog'?'var(--warning)':'var(--ts)',borderRadius:5}}>{s.l}</span>
+              {i<a.length-1&&<span style={{color:'#ccc',fontSize:11}}>→</span>}
+            </React.Fragment>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+
+  /* ─ Courses ─ */
+  const CoursesTab=()=>{
+    const catColor=c=>c.includes('필수')?'accent':c==='전공선택'?'default':'warning';
+    return(
+      <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        <div className="fu fu1" style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <p style={{fontSize:15,fontWeight:600}}>이수현황</p>
+          <div style={{display:'flex',gap:6}}>
+            <Btn onClick={()=>setModal('timetable')}>{I.clock}<span style={{fontSize:12}}>시간표</span></Btn>
+            <Btn onClick={()=>setModal('transcript')}>{I.clipboard}<span style={{fontSize:12}}>성적표 가져오기</span></Btn>
+            <Btn variant="accent" onClick={()=>{setEditCourse(null);setModal('courseForm')}}>{I.plus}<span style={{fontSize:12}}>과목 추가</span></Btn>
+          </div>
+        </div>
+        {semesters.map(sem=>{
+          const semCs=cs.filter(c=>c.sem===sem);
+          const semCr=semCs.reduce((s,c)=>s+c.cr,0);
+          return(
+            <Card key={sem} className="fu fu2">
+              <div style={{padding:'12px 20px 8px'}}><p style={{fontSize:14,fontWeight:600}}>{sem}</p><p style={{fontSize:12,color:'var(--tt)',marginTop:1}}>{semCr}학점 · {semCs.length}과목</p></div>
+              <Div/>
+              {semCs.map((c,i)=>(
+                <React.Fragment key={c.id}>
+                  <div style={{padding:'12px 20px',display:'flex',alignItems:'flex-start',gap:12}}>
+                    <div style={{width:3,height:36,borderRadius:2,background:c.cat.includes('필수')?'var(--accent)':c.cat==='전공선택'?'#aaa':'var(--warning)',flexShrink:0,marginTop:2}}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:3,flexWrap:'wrap'}}>
+                        <Tag color={catColor(c.cat)}>{c.cat}</Tag>
+                        <span style={{fontSize:11,color:'var(--tt)'}}>{c.cr}학점</span>
+                      </div>
+                      <p style={{fontSize:13,fontWeight:500}}>{c.name}</p>
+                      <p style={{fontSize:11,color:'var(--tt)',marginTop:2}}>{[c.prof,c.day&&c.time?`${c.day} ${c.time}`:'',c.loc].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
+                      <span style={{fontSize:15,fontWeight:700,color:c.grade==='P'?'var(--accent)':c.grade?.startsWith('A')?'var(--success)':'var(--tp)'}}>{c.grade||'-'}</span>
+                      <Btn variant="ghost" onClick={()=>{setEditCourse(c);setModal('courseForm')}}>{I.edit}</Btn>
+                      <Btn variant="ghost" onClick={()=>{if(confirm('삭제할까요?'))update(d=>{d.courses=d.courses.filter(x=>x.id!==c.id)})}} style={{color:'var(--danger)'}}>{I.trash}</Btn>
+                    </div>
+                  </div>
+                  {i<semCs.length-1&&<Div/>}
+                </React.Fragment>
+              ))}
+            </Card>
+          );
+        })}
+        {cs.length===0&&(
+          <Card style={{padding:'40px 20px',textAlign:'center'}}>
+            <p style={{color:'var(--tt)',fontSize:13}}>아직 등록된 과목이 없습니다.</p>
+            <Btn variant="accent" onClick={()=>{setEditCourse(null);setModal('courseForm')}} style={{marginTop:12}}>{I.plus} 과목 추가</Btn>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  /* ─ Settings ─ */
+  const SettingsTab=()=>(
+    <div style={{display:'flex',flexDirection:'column',gap:14}}>
+      <p className="fu fu1" style={{fontSize:15,fontWeight:600}}>설정</p>
+      <Card className="fu fu2">
+        <div style={{padding:'14px 20px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer'}} onClick={()=>setModal('profile')}>
+          <div><p style={{fontSize:14,fontWeight:500}}>학생 정보</p><p style={{fontSize:12,color:'var(--tt)',marginTop:2}}>{pf.studentId?`${pf.studentId} · `:''}{pf.dept} · {pf.degree} · {pf.admYear}-{pf.admSem}</p></div>
+          <span style={{color:'var(--tt)'}}>{I.edit}</span>
+        </div>
+        <Div/>
+        <div style={{padding:'14px 20px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer'}} onClick={()=>setModal('milestones')}>
+          <div><p style={{fontSize:14,fontWeight:500}}>졸업요건 진행상태</p><p style={{fontSize:12,color:'var(--tt)',marginTop:2}}>자격시험, 연구계획서, 본심사, 학술발표</p></div>
+          <span style={{color:'var(--tt)'}}>{I.edit}</span>
+        </div>
+      </Card>
+      <Card className="fu fu3">
+        <div style={{padding:'14px 20px',cursor:'pointer'}} onClick={exportJSON}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}><span style={{color:'var(--accent)'}}>{I.download}</span><p style={{fontSize:14,fontWeight:500}}>데이터 내보내기 (JSON)</p></div>
+        </div>
+        <Div/>
+        <div style={{padding:'14px 20px',cursor:'pointer'}} onClick={()=>fileRef.current?.click()}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}><span style={{color:'var(--accent)'}}>{I.upload}</span><p style={{fontSize:14,fontWeight:500}}>데이터 불러오기 (JSON)</p></div>
+          <input ref={fileRef} type="file" accept=".json" onChange={importJSON} style={{display:'none'}}/>
+        </div>
+        <Div/>
+        <div style={{padding:'14px 20px',cursor:'pointer'}} onClick={resetData}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}><span style={{color:'var(--danger)'}}>{I.trash}</span><p style={{fontSize:14,fontWeight:500,color:'var(--danger)'}}>데이터 초기화</p></div>
+        </div>
+      </Card>
+      <p className="fu fu4" style={{fontSize:11,color:'var(--tt)',textAlign:'center',marginTop:8}}>데이터는 이 브라우저에 저장됩니다. JSON으로 백업해두세요.</p>
+    </div>
+  );
+
+  /* ─ Layout ─ */
+  return(
+    <div style={{minHeight:'100vh',background:'var(--bg)'}}>
+      <header style={{position:'sticky',top:0,zIndex:50,background:'rgba(250,250,250,0.85)',backdropFilter:'blur(12px)',borderBottom:'1px solid var(--border)'}}>
+        <div style={{maxWidth:480,margin:'0 auto',padding:'12px 20px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <div style={{width:28,height:28,borderRadius:7,background:'var(--tp)',display:'flex',alignItems:'center',justifyContent:'center'}}><span style={{color:'#fff',fontSize:13,fontWeight:700}}>G</span></div>
+            <span style={{fontSize:16,fontWeight:700,letterSpacing:'-0.03em'}}>GradMate</span>
+          </div>
+          <div style={{width:28,height:28,borderRadius:7,background:'#f0f0f0',display:'flex',alignItems:'center',justifyContent:'center'}}><span style={{fontSize:12,fontWeight:600,color:'var(--ts)'}}>{pf.name?pf.name[0]:'?'}</span></div>
+        </div>
+      </header>
+
+      <main style={{maxWidth:480,margin:'0 auto',padding:'14px 20px 100px'}}>
+        {tab==='overview'&&<Overview/>}
+        {tab==='courses'&&<CoursesTab/>}
+        {tab==='settings'&&<SettingsTab/>}
+      </main>
+
+      {/* Chat FAB + ChatBot */}
+      {!chatOpen&&<button onClick={()=>setChatOpen(true)} style={{position:'fixed',bottom:76,right:20,width:46,height:46,borderRadius:13,background:'var(--tp)',border:'none',color:'#fff',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 16px rgba(0,0,0,0.15)',zIndex:50}}>{I.chat}</button>}
+      {chatOpen&&<ChatBot onClose={()=>setChatOpen(false)} contextData={{totalCr,reqCredits:pf.reqCredits,semCount,reqSemesters:pf.reqSemesters,gpa}}/>}
+
+      {/* Bottom Nav */}
+      <nav style={{position:'fixed',bottom:0,left:0,right:0,zIndex:50,background:'rgba(250,250,250,0.92)',backdropFilter:'blur(12px)',borderTop:'1px solid var(--border)'}}>
+        <div style={{maxWidth:480,margin:'0 auto',display:'flex'}}>
+          {[{id:'overview',icon:I.activity,l:'개요'},{id:'courses',icon:I.book,l:'이수현황'},{id:'settings',icon:I.settings,l:'설정'}].map(t=>(
+            <button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,padding:'10px 0 12px',display:'flex',flexDirection:'column',alignItems:'center',gap:3,background:'none',border:'none',cursor:'pointer',color:tab===t.id?'var(--tp)':'var(--tt)',transition:'color .15s'}}>
+              {t.icon}
+              <span style={{fontSize:10,fontWeight:tab===t.id?600:400}}>{t.l}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Modals */}
+      <CourseFormModal
+        open={modal==='courseForm'}
+        onClose={()=>{setModal(null);setEditCourse(null)}}
+        onSave={(f)=>{
+          update(d=>{
+            if(editCourse){d.courses=d.courses.map(c=>c.id===editCourse.id?{...f,id:editCourse.id}:c)}
+            else{d.courses=[...d.courses,{...f,id:'c'+Date.now()}]}
+          });
+          setModal(null);setEditCourse(null);
+        }}
+        initial={editCourse||{sem:semesters.length?semesters[semesters.length-1]:'',name:'',cr:3,cat:'전공선택',grade:'',prof:'',day:'',time:'',loc:''}}
+        title={editCourse?'과목 수정':'과목 추가'}
+      />
+      <ProfileFormModal
+        open={modal==='profile'}
+        onClose={()=>setModal(null)}
+        onSave={(f)=>{update(d=>{d.profile={...f}});setModal(null)}}
+        initial={pf}
+      />
+      <TranscriptModal
+        open={modal==='transcript'}
+        onClose={()=>setModal(null)}
+        onImport={handleTranscriptImport}
+      />
+      <Modal open={modal==='milestones'} onClose={()=>setModal(null)} title="졸업요건 진행상태">
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          {Object.entries(msLabels).map(([k,l])=>(
+            <Select key={k} label={l} value={ms[k]} onChange={e=>update(d=>{d.milestones[k]=e.target.value})}>
+              {msOptions.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
+            </Select>
+          ))}
+          <Btn variant="accent" onClick={()=>setModal(null)} style={{alignSelf:'flex-end',marginTop:4}}>확인</Btn>
+        </div>
+      </Modal>
+      <Modal open={modal==='timetable'} onClose={()=>setModal(null)} title="시간표">
+        <TimetableView courses={cs} semesters={semesters}/>
+      </Modal>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
